@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交易须知</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#9D8189', // 莫兰迪色系 - 柔和粉棕色
+                        secondary: '#D8E2DC', // 莫兰迪色系 - 淡青色
+                        accent: '#F4ACB7', // 莫兰迪色系 - 淡粉色
+                        neutral: '#E5E5E5', // 中性色
+                        dark: '#3D405B', // 深色
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                },
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            }
+        }
+    </style>
+</head>
+<body class="bg-secondary/30 min-h-screen">
+    <!-- 导航栏 -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-info-circle text-primary text-xl"></i>
+                <h1 class="text-lg font-bold text-dark">交易须知</h1>
+            </div>
+            <nav>
+                <a href="index.html" class="inline-flex items-center text-primary font-medium hover:text-primary/80 transition-colors">
+                    <i class="fa fa-arrow-left mr-1"></i>返回首页
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 内容主体 -->
+    <main class="container mx-auto px-4 py-8 max-w-2xl">
+        <div class="bg-white rounded-xl p-6 md:p-8 card-shadow">
+            <div class="flex items-center mb-6">
+                <div class="bg-primary/10 p-3 rounded-full mr-4">
+                    <i class="fa fa-shield text-primary text-xl"></i>
+                </div>
+                <h2 class="text-xl font-bold text-dark">交易安全须知</h2>
+            </div>
+            
+            <p class="text-dark/80 mb-6 leading-relaxed">
+                为了保障大家的财产安全，请仔细阅读以下交易规则，共同营造一个安全、诚信的交易环境。
+            </p>
+            
+            <div class="space-y-6">
+                <div class="flex">
+                    <div class="flex-shrink-0 w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mr-4">
+                        <i class="fa fa-users text-primary"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-dark mb-1">当面交易</h3>
+                        <p class="text-dark/70 text-sm leading-relaxed">
+                            建议在校园内食堂、图书馆等人多场所当面交易，避免去偏僻的地方，最好有朋友陪同。
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="flex">
+                    <div class="flex-shrink-0 w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mr-4">
+                        <i class="fa fa-exchange text-primary"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-dark mb-1">钱货两清</h3>
+                        <p class="text-dark/70 text-sm leading-relaxed">
+                            检查物品无误后再付款，尽量不要先转账。确认商品的成色、功能与描述一致后再完成交易。
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="flex">
+                    <div class="flex-shrink-0 w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mr-4">
+                        <i class="fa fa-exclamation-triangle text-primary"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-dark mb-1">警惕诈骗</h3>
+                        <p class="text-dark/70 text-sm leading-relaxed">
+                            任何要求交"保证金"、"解冻费"的都是骗子！遇到可疑情况请立即终止交易并向平台举报。
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="flex">
+                    <div class="flex-shrink-0 w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mr-4">
+                        <i class="fa fa-check-circle text-primary"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-dark mb-1">如实描述</h3>
+                        <p class="text-dark/70 text-sm leading-relaxed">
+                            卖家请如实描述商品瑕疵，诚信交易。买家也请尊重卖家，避免恶意砍价和纠纷。
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="flex">
+                    <div class="flex-shrink-0 w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mr-4">
+                        <i class="fa fa-clock-o text-primary"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-dark mb-1">及时确认</h3>
+                        <p class="text-dark/70 text-sm leading-relaxed">
+                            交易完成后，请及时确认收货。如果对商品有异议，请在24小时内联系对方协商解决。
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 pt-6 border-t border-gray-100">
+                <div class="bg-accent/10 p-4 rounded-lg">
+                    <p class="text-dark/70 text-sm flex items-start">
+                        <i class="fa fa-lightbulb-o text-accent mt-0.5 mr-2"></i>
+                        <span>平台仅提供信息发布服务，不参与交易过程。请提高警惕，保护好个人财产安全。如遇纠纷，平台将协助调解，但不承担赔偿责任。</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="bg-white mt-12 py-6 border-t border-gray-100">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center mb-4 md:mb-0">
+                    <i class="fa fa-shopping-bag text-primary text-xl mr-2"></i>
+                    <span class="text-dark font-bold text-lg">校园二手街</span>
+                </div>
+                <div class="text-dark/60 text-sm text-center md:text-right">
+                    <p>© 2025 校园二手交易平台</p>
+                    <p class="mt-1">让闲置物品找到新主人</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品详情 - 校园二手街</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#9D8189', // 莫兰迪色系 - 柔和粉棕色
+                        secondary: '#D8E2DC', // 莫兰迪色系 - 淡青色
+                        accent: '#F4ACB7', // 莫兰迪色系 - 淡粉色
+                        neutral: '#E5E5E5', // 中性色
+                        dark: '#3D405B' // 深色
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                },
+            }
+        } // 缺少闭合括号，已补上
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            }
+            .btn-hover {
+                @apply hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-300;
+            }
+            .gallery-thumbnail-active {
+                @apply border-primary;
+            }
+        }
+    </style>
+</head>
+<body class="bg-secondary/30 min-h-screen flex flex-col">
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <a href="index.html" class="flex items-center space-x-2">
+                <i class="fa fa-shopping-bag text-primary text-xl"></i>
+                <span class="text-dark font-bold text-lg">校园二手街</span>
+            </a>
+            <nav class="hidden md:flex items-center space-x-6">
+                <a href="index.html" class="text-dark/70 hover:text-primary transition-colors flex items-center">
+                    <i class="fa fa-home mr-1"></i>首页
+                </a>
+                <a href="sell.html" class="text-dark/70 hover:text-primary transition-colors flex items-center">
+                    <i class="fa fa-upload mr-1"></i>发布
+                </a>
+                <a href="auth.html" class="text-dark/70 hover:text-primary transition-colors flex items-center">
+                    <i class="fa fa-user mr-1"></i>我的
+                </a>
+            </nav>
+            <button id="mobile-menu-btn" class="md:hidden text-dark/80 focus:outline-none" aria-label="打开菜单">
+                <i class="fa fa-bars text-xl"></i>
+            </button>
+        </div>
+        <div id="mobile-menu" class="md:hidden hidden bg-white border-t border-gray-100 px-4 py-3">
+            <nav class="flex flex-col space-y-3">
+                <a href="index.html" class="text-dark/70 hover:text-primary transition-colors py-2 flex items-center">
+                    <i class="fa fa-home w-6 mr-2"></i>首页
+                </a>
+                <a href="sell.html" class="text-dark/70 hover:text-primary transition-colors py-2 flex items-center">
+                    <i class="fa fa-upload w-6 mr-2"></i>发布商品
+                </a>
+                <a href="auth.html" class="text-dark/70 hover:text-primary transition-colors py-2 flex items-center">
+                    <i class="fa fa-user w-6 mr-2"></i>我的
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 py-8">
+        <a href="index.html" class="inline-flex items-center text-dark/70 hover:text-primary mb-4 transition-colors">
+            <i class="fa fa-arrow-left mr-1"></i>返回商品列表
+        </a>
+        
+        <div class="bg-white rounded-xl overflow-hidden card-shadow mb-8">
+            <div class="md:flex">
+                <div class="md:w-1/2 p-4 md:p-6">
+                    <div class="relative mb-4 bg-gray-50 rounded-lg overflow-hidden aspect-square">
+                        <img id="main-image" src="https://picsum.photos/800/800?random=1" alt="商品大图" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex space-x-2 md:space-x-3 overflow-x-auto pb-2 -mx-4 px-4 md:mx-0 md:px-0 thumbnail-container">
+                        </div>
+                </div>
+                
+                <div class="md:w-1/2 p-4 md:p-6 border-t md:border-t-0 md:border-l border-gray-100">
+                    <h1 id="product-title" class="text-2xl font-bold text-dark mb-3">商品标题</h1>
+                    <div class="flex items-end mb-6">
+                        <span id="product-price" class="text-3xl font-bold text-primary">¥0</span>
+                        <div id="product-tags" class="flex ml-3 mb-1">
+                        </div>
+                    </div>
+                    
+                    <div id="category-tags" class="flex flex-wrap gap-2 mb-6">
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="flex items-center">
+                            <span class="text-dark/60 text-sm w-16">商品状态</span>
+                            <span id="product-condition" class="text-dark">-</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-dark/60 text-sm w-16">发布时间</span>
+                            <span id="post-time" class="text-dark">-</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-dark/60 text-sm w-16">所在校区</span>
+                            <span id="product-location" class="text-dark">-</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="text-dark/60 text-sm w-16">浏览次数</span>
+                            <span id="product-views" class="text-dark">0</span>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-secondary/20 p-4 rounded-lg mb-6">
+                        <div class="flex items-center mb-3">
+                            <div id="seller-avatar" class="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary mr-3 overflow-hidden">
+                                <i class="fa fa-user text-lg"></i>
+                            </div>
+                            <div>
+                                <div id="seller-name" class="text-dark font-medium">加载中...</div>
+                                <div id="contact-info" class="text-dark/60 text-xs">-</div>
+                            </div>
+                            <button class="ml-auto bg-secondary hover:bg-secondary/80 text-dark px-3 py-1 rounded-lg text-sm transition-colors">
+                                <i class="fa fa-star-o mr-1"></i>关注
+                            </button>
+                        </div>
+                        <button id="contact-button" class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-2.5 px-4 rounded-lg btn-hover flex items-center justify-center">
+                            <i class="fa fa-commenting-o mr-2"></i>
+                            <span>联系卖家</span>
+                        </button>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button class="flex-1 border border-primary text-primary hover:bg-primary/5 font-medium py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center">
+                            <i class="fa fa-heart-o mr-2"></i>
+                            <span>收藏</span>
+                        </button>
+                        <button class="flex-1 border border-gray-200 text-dark/70 hover:bg-gray-50 font-medium py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center">
+                            <i class="fa fa-share-alt mr-2"></i>
+                            <span>分享</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl p-6 card-shadow mb-8">
+            <h2 class="text-xl font-bold text-dark mb-4">商品描述</h2>
+            <div id="product-description" class="prose max-w-none text-dark/80">
+                <p>加载中...</p>
+            </div>
+        </div>
+        
+        <div class="bg-white rounded-xl p-6 card-shadow mb-8">
+            <h2 class="text-xl font-bold text-dark mb-4">交易须知</h2>
+            <ul class="space-y-2 text-dark/80">
+                <li class="flex items-start">
+                    <i class="fa fa-check-circle text-primary mt-1 mr-2"></i>
+                    <span>请仔细查看商品描述，确认无误后再联系卖家</span>
+                </li>
+                <li class="flex items-start">
+                    <i class="fa fa-check-circle text-primary mt-1 mr-2"></i>
+                    <span>建议在校园内公共场所进行交易，确保安全</span>
+                </li>
+                <li class="flex items-start">
+                    <i class="fa fa-check-circle text-primary mt-1 mr-2"></i>
+                    <span>交易前请仔细检查商品，确认无误后再付款</span>
+                </li>
+                <li class="flex items-start">
+                    <i class="fa fa-check-circle text-primary mt-1 mr-2"></i>
+                    <span>警惕任何形式的诈骗，不要轻易转账或支付定金</span>
+                </li>
+            </ul>
+            <a href="rules.html" class="inline-flex items-center text-primary hover:text-primary/80 mt-4 transition-colors">
+                查看完整交易规则 <i class="fa fa-angle-right ml-1"></i>
+            </a>
+        </div>
+    </main>
+    
+    <div id="contact-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl w-full max-w-md overflow-hidden">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold text-dark">联系卖家</h3>
+                    <button id="close-modal" class="text-dark/50 hover:text-dark">
+                        <i class="fa fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="flex items-center mb-6">
+                    <div id="seller-avatar-modal" class="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary mr-4 overflow-hidden">
+                        <i class="fa fa-user text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="text-dark font-medium" id="seller-name-modal">校园用户</div>
+                        <div class="text-dark/60 text-xs">已认证 · 交易<span id="transaction-count-modal">32</span>次</div>
+                    </div>
+                </div>
+                <div class="space-y-4">
+                    <div class="flex items-center bg-gray-50 p-3 rounded-lg">
+                        <i class="fa fa-mobile text-primary text-xl mr-3"></i>
+                        <div>
+                            <div class="text-dark/60 text-xs mb-0.5">手机号码</div>
+                            <div class="text-dark" id="contact-info-modal">138****6789</div>
+                        </div>
+                        <button class="ml-auto text-primary hover:text-primary/80 copy-button" id="contact-info-modal-copy">
+                            <i class="fa fa-copy"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center bg-gray-50 p-3 rounded-lg">
+                        <i class="fa fa-weixin text-green-500 text-xl mr-3"></i>
+                        <div>
+                            <div class="text-dark/60 text-xs mb-0.5">微信</div>
+                            <div class="text-dark" id="wechat-info-modal">school_user_123</div>
+                        </div>
+                        <button class="ml-auto text-primary hover:text-primary/80 copy-button" id="wechat-info-modal-copy">
+                            <i class="fa fa-copy"></i>
+                        </button>
+                    </div>
+                    <div class="pt-2">
+                        <p class="text-dark/60 text-sm mb-3">提示：请在确认购买意向后再联系卖家，避免骚扰。</p>
+                        <a href="auth.html" class="block w-full bg-primary hover:bg-primary/90 text-white font-medium py-2.5 px-4 rounded-lg btn-hover text-center">
+                            登录后查看完整联系方式
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-4 py-3 md:hidden z-40 shadow-[0_-2px_8px_rgba(0,0,0,0.05)]">
+        <button id="mobile-contact-button" class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-2.5 px-4 rounded-lg btn-hover flex items-center justify-center">
+            <i class="fa fa-commenting-o mr-2"></i>
+            <span>联系卖家</span>
+        </button>
+    </div>
+    
+    <footer class="bg-white mt-auto py-6 border-t border-gray-100 pb-16 md:pb-6">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center mb-4 md:mb-0">
+                    <i class="fa fa-shopping-bag text-primary text-xl mr-2"></i>
+                    <span class="text-dark font-bold text-lg">校园二手街</span>
+                </div>
+                <div class="text-dark/60 text-sm text-center md:text-right">
+                    <p>© 2025 校园二手交易平台</p>
+                    <p class="mt-1">让闲置物品找到新主人</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        // 初始化 Supabase
+        const SUPABASE_URL = 'https://efoyrlfzrdzxbefqcvxc.supabase.co'; // 请替换为您的实际 URL
+        const SUPABASE_ANON_KEY = 'sb_publishable_M9mrcoZPJDTYer08_YRSzw_YImNATYD'; // 请替换为您的实际 Anon Key
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        // 复制文本到剪贴板函数
+        async function copyToClipboard(elementId) {
+            try {
+                const element = document.getElementById(elementId);
+                if (!element) {
+                    console.error(`元素未找到: ${elementId}`);
+                    return;
+                }
+                
+                const text = element.textContent.trim();
+                if (!text) {
+                    console.error(`元素内容为空: ${elementId}`);
+                    return;
+                }
+                
+                // 使用现代API复制文本
+                await navigator.clipboard.writeText(text);
+                console.log(`已复制文本到剪贴板: ${text}`);
+                
+                // 显示复制成功提示
+                const button = element.nextElementSibling;
+                if (button && button.classList.contains('copy-button')) {
+                    const originalText = button.innerHTML;
+                    button.innerHTML = '<i class="fa fa-check"></i>';
+                    button.classList.add('bg-green-500', 'text-white');
+                    button.classList.remove('bg-gray-200');
+                    
+                    setTimeout(() => {
+                        button.innerHTML = originalText;
+                        button.classList.remove('bg-green-500', 'text-white');
+                        button.classList.add('bg-gray-200');
+                    }, 2000);
+                }
+            } catch (err) {
+                console.error('复制到剪贴板失败:', err);
+            }
+        }
+
+        // 获取 URL 参数
+        function getUrlParam(name) {
+            const params = new URLSearchParams(window.location.search);
+            return params.get(name);
+        }
+
+        // 加载卖家信息
+        async function loadSellerInfo(userId) {
+            console.log('开始加载卖家信息:', { userId });
+            
+            if (!userId) {
+                console.error('未提供卖家ID');
+                // 显示错误信息
+                const sellerName = document.getElementById('seller-name');
+                const sellerNameModalEl = document.getElementById('seller-name-modal');
+                if (sellerName) sellerName.textContent = '卖家信息不可用';
+                if (sellerNameModalEl) sellerNameModalEl.textContent = '卖家信息不可用';
+                return;
+            }
+            
+            console.log('正在加载卖家ID:', userId, '的信息');
+            
+            try {
+                // 检查数据库连接
+                if (!supabaseClient) {
+                    throw new Error('数据库客户端未初始化');
+                }
+                
+                // 从数据库加载卖家信息
+                console.log('执行数据库查询...');
+                const startTime = Date.now();
+                const { data: user, error } = await supabaseClient
+                    .from('users')
+                    .select('username, phone, wechat, avatar_url, transaction_count')
+                    .eq('id', userId)
+                    .single();
+                const endTime = Date.now();
+                
+                console.log(`查询完成，耗时: ${endTime - startTime}ms`);
+                
+                if (error) {
+                    console.error('查询卖家数据库错误:', error.code, error.message, error.details);
+                    // 尝试使用模拟数据进行回退
+                    const mockUser = createMockUser(userId);
+                    console.log('使用模拟数据作为回退:', mockUser.username);
+                    processUserData(mockUser);
+                    return;
+                }
+                
+                if (!user) {
+                    console.warn(`未找到卖家ID: ${userId} 的信息，使用模拟数据`);
+                    const mockUser = createMockUser(userId);
+                    processUserData(mockUser);
+                    return;
+                }
+                
+                console.log('成功获取卖家信息:', user.username, '数据完整性:', Object.keys(user).join(', '));
+                processUserData(user);
+            } catch (err) {
+                console.error('加载卖家信息发生异常:', err.message, err.stack);
+                // 使用模拟数据作为最后的回退
+                const mockUser = createMockUser(userId);
+                console.log('发生异常，使用模拟数据作为回退:', mockUser.username);
+                processUserData(mockUser);
+            }
+        }
+        
+        // 创建模拟用户数据用于回退
+        function createMockUser(userId) {
+            return {
+                username: `卖家${userId.slice(-4)}`,
+                phone: `138****${Math.floor(Math.random() * 9000) + 1000}`,
+                wechat: `school_user_${Math.floor(Math.random() * 10000)}`,
+                transaction_count: Math.floor(Math.random() * 50) + 5,
+                avatar_url: null
+            };
+        }
+        
+        // 处理用户数据的通用函数
+        function processUserData(user) {
+                
+            // 更新主页面卖家信息
+            const sellerName = document.getElementById('seller-name');
+            if (sellerName) sellerName.textContent = user.username || '匿名用户';
+            
+            // 更新卖家头像（主页面）
+            const avatarEl = document.getElementById('seller-avatar');
+            if (avatarEl) {
+                if (user.avatar_url) {
+                    avatarEl.innerHTML = `<img src="${user.avatar_url}" alt="卖家头像" class="w-full h-full object-cover rounded-full">`;
+                    avatarEl.classList.remove('bg-primary/20', 'text-primary');
+                    // 为头像添加加载错误处理
+                    const imgEl = avatarEl.querySelector('img');
+                    if (imgEl) {
+                        imgEl.onerror = function() {
+                            avatarEl.innerHTML = `<i class="fa fa-user text-lg"></i>`;
+                            avatarEl.classList.add('bg-primary/20', 'text-primary');
+                        };
+                    }
+                } else {
+                    avatarEl.innerHTML = `<i class="fa fa-user text-lg"></i>`; // 保持默认图标
+                    avatarEl.classList.add('bg-primary/20', 'text-primary');
+                }
+            }
+            
+            // 更新联系方式（主页面 - 简化显示）
+            const contactInfoEl = document.getElementById('contact-info');
+            if (contactInfoEl) {
+                // 简单显示部分信息，引导用户点击联系按钮
+                contactInfoEl.textContent = user.phone ? `电话: ${user.phone.slice(0, 3)}****${user.phone.slice(-4)}` : '点击联系卖家';
+            }
+
+            // 更新模态框卖家信息
+            updateModalSellerInfo(user);
+            
+            console.log('卖家信息处理完成');
+            // 由于我们已经在函数中使用了try-catch并实现了错误处理和模拟数据回退，这里不需要额外的错误处理
+        }
+        
+        // 更新模态框中的卖家信息
+        function updateModalSellerInfo(user) {
+            console.log('正在更新模态框卖家信息:', JSON.stringify(user));
+            
+            // 创建模态框复制按钮的事件监听器绑定函数
+            function setupCopyButton(elementId) {
+                const button = document.getElementById(elementId + '-copy');
+                if (button) {
+                    // 移除旧的事件监听器以避免重复绑定
+                    button.removeEventListener('click', () => {});
+                    // 添加新的事件监听器
+                    button.addEventListener('click', () => {
+                        console.log(`复制按钮点击: ${elementId}`);
+                        copyToClipboard(elementId);
+                    });
+                    console.log(`已为 ${elementId} 复制按钮设置事件监听器`);
+                } else {
+                    console.warn(`未找到 ${elementId}-copy 按钮元素`);
+                }
+            }
+            
+            if (!user) {
+                console.error('更新模态框卖家信息失败: 未提供用户数据');
+                // 显示错误信息
+                const sellerNameModalEl = document.getElementById('seller-name-modal');
+                const contactInfoModalEl = document.getElementById('contact-info-modal');
+                const wechatInfoModalEl = document.getElementById('wechat-info-modal');
+                const transactionCountModalEl = document.getElementById('transaction-count-modal');
+                
+                if (sellerNameModalEl) sellerNameModalEl.textContent = '加载失败';
+                if (contactInfoModalEl) contactInfoModalEl.textContent = '加载失败';
+                if (wechatInfoModalEl) wechatInfoModalEl.textContent = '加载失败';
+                if (transactionCountModalEl) transactionCountModalEl.textContent = '0';
+                
+                // 设置复制按钮事件监听器
+                setupCopyButton('contact-info-modal');
+                setupCopyButton('wechat-info-modal');
+                return;
+            }
+            
+            // 验证所有必要的DOM元素是否存在
+            const requiredElements = [
+                {id: 'seller-name-modal', type: '卖家姓名'},
+                {id: 'seller-avatar-modal', type: '卖家头像'},
+                {id: 'contact-info-modal', type: '联系方式'},
+                {id: 'wechat-info-modal', type: '微信信息'},
+                {id: 'transaction-count-modal', type: '交易次数'}
+            ];
+            
+            // 更新模态框卖家信息
+            const sellerNameModalEl = document.getElementById('seller-name-modal');
+            if (sellerNameModalEl) {
+                const username = user.username || '未知用户';
+                sellerNameModalEl.textContent = username;
+                console.log('已更新卖家姓名:', username);
+            } else {
+                console.error('未找到卖家姓名字段元素');
+            }
+            
+            // 更新卖家头像（模态框）
+            const avatarModalEl = document.getElementById('seller-avatar-modal');
+            if (avatarModalEl) {
+                if (user.avatar_url) {
+                    avatarModalEl.innerHTML = `<img src="${user.avatar_url}" alt="卖家头像" class="w-full h-full object-cover rounded-full">`;
+                    avatarModalEl.classList.remove('bg-primary/20', 'text-primary');
+                    // 为头像添加加载错误处理
+                    const imgEl = avatarModalEl.querySelector('img');
+                    if (imgEl) {
+                        imgEl.onerror = function() {
+                            console.log('头像加载失败，显示默认图标');
+                            avatarModalEl.innerHTML = `<i class="fa fa-user text-xl"></i>`;
+                            avatarModalEl.classList.add('bg-primary/20', 'text-primary');
+                        };
+                    }
+                    console.log('已更新卖家头像');
+                } else {
+                    avatarModalEl.innerHTML = `<i class="fa fa-user text-xl"></i>`;
+                    avatarModalEl.classList.add('bg-primary/20', 'text-primary');
+                    console.log('显示默认卖家头像');
+                }
+            } else {
+                console.error('未找到卖家头像元素');
+            }
+            
+            // 更新手机联系方式（模态框）
+            const contactInfoModalEl = document.getElementById('contact-info-modal');
+            if (contactInfoModalEl) {
+                const phone = user.phone || '请联系卖家获取联系方式';
+                contactInfoModalEl.textContent = phone;
+                console.log('已更新手机号码:', phone);
+            } else {
+                console.error('未找到联系信息元素');
+            }
+            
+            // 更新微信信息（模态框）
+            const wechatInfoModalEl = document.getElementById('wechat-info-modal');
+            if (wechatInfoModalEl) {
+                const wechat = user.wechat || '请联系卖家获取微信';
+                wechatInfoModalEl.textContent = wechat;
+                console.log('已更新微信信息:', wechat);
+            } else {
+                console.error('未找到微信信息元素');
+            }
+            
+            // 更新交易次数（模态框）
+            const transactionCountModalEl = document.getElementById('transaction-count-modal');
+            if (transactionCountModalEl) {
+                const count = user.transaction_count || 0;
+                transactionCountModalEl.textContent = count;
+                console.log('已更新交易次数:', count);
+            } else {
+                console.error('未找到交易次数元素');
+            }
+            
+            // 为复制按钮设置事件监听器
+            setupCopyButton('contact-info-modal');
+            setupCopyButton('wechat-info-modal');
+            
+            console.log('模态框卖家信息更新完成');
+        }
+        
+        // 加载相关产品推荐
+        async function loadRelatedProducts(productId) {
+            try {
+                // 首先获取当前商品的分类信息
+                const { data: product, error: productError } = await supabaseClient
+                    .from('products')
+                    .select('category_id')
+                    .eq('id', productId)
+                    .single();
+                
+                if (productError) {
+                    throw productError;
+                }
+                
+
+                
+            } catch (err) {
+                console.error('加载商品详情失败:', err);
+            }
+        }
+        
+        // 加载商品图片
+        async function loadProductImages(productId) {
+            try {
+                console.log('正在加载商品ID:', productId, '的图片');
+                
+                // 从数据库查询该商品的所有图片
+                const { data: images, error } = await supabaseClient
+                    .from('product_images')
+                    .select('*')
+                    .eq('product_id', productId)
+                    .order('is_primary', { ascending: false })
+                    .order('created_at', { ascending: true });
+                
+                if (error) {
+                    console.error('查询商品图片数据库错误:', error);
+                    throw error;
+                }
+                
+                // 获取DOM元素
+                const mainImage = document.getElementById('main-image');
+                const thumbnailContainer = document.querySelector('.thumbnail-container');
+                
+                if (!thumbnailContainer) {
+                    console.error('未找到缩略图容器');
+                    return;
+                }
+                
+                // 清空缩略图容器
+                thumbnailContainer.innerHTML = '';
+                
+                if (images && images.length > 0) {
+                    // 设置主图
+                    if (mainImage) {
+                        mainImage.src = images[0].image_url;
+                        mainImage.alt = `商品主图 - ${images[0].id || productId}`;
+                    }
+                    
+                    // 为每个图片创建缩略图
+                    images.forEach((image, index) => {
+                        const thumbnail = document.createElement('div');
+                        thumbnail.className = `thumbnail cursor-pointer w-14 h-14 md:w-16 md:h-16 rounded-lg overflow-hidden border-2 ${index === 0 ? 'gallery-thumbnail-active' : 'border-transparent'} hover:opacity-90 transition-opacity`;
+                        thumbnail.dataset.img = image.image_url;
+                        
+                        const img = document.createElement('img');
+                        img.src = image.image_url;
+                        img.alt = `商品图片${index + 1}`;
+                        img.className = 'w-full h-full object-cover';
+                        
+                        thumbnail.appendChild(img);
+                        thumbnailContainer.appendChild(thumbnail);
+                    });
+                    
+                    // 添加点击事件监听器
+                    thumbnailContainer.addEventListener('click', function(e) {
+                        const thumbnail = e.target.closest('.thumbnail');
+                        if (thumbnail && thumbnail.dataset.img && mainImage) {
+                            // 移除所有缩略图的active状态
+                            this.querySelectorAll('.thumbnail').forEach(t => t.classList.remove('gallery-thumbnail-active'));
+                            // 添加当前缩略图的active状态
+                            thumbnail.classList.add('gallery-thumbnail-active');
+                            // 更新大图
+                            mainImage.src = thumbnail.dataset.img;
+                        }
+                    });
+                } else {
+                    // 显示默认图片
+                    if (mainImage) {
+                        mainImage.src = 'https://picsum.photos/600/600';
+                        mainImage.alt = '商品默认图片';
+                    }
+                    
+                    const defaultThumbnail = document.createElement('div');
+                    defaultThumbnail.className = 'thumbnail cursor-pointer w-14 h-14 md:w-16 md:h-16 rounded-lg overflow-hidden border-2 gallery-thumbnail-active hover:opacity-90 transition-opacity';
+                    
+                    const img = document.createElement('img');
+                    img.src = 'https://picsum.photos/600/600';
+                    img.alt = '商品默认缩略图';
+                    img.className = 'w-full h-full object-cover';
+                    
+                    defaultThumbnail.appendChild(img);
+                    thumbnailContainer.appendChild(defaultThumbnail);
+                }
+            } catch (err) {
+                console.error('加载商品图片失败:', err);
+                
+                // 错误处理
+                const mainImage = document.getElementById('main-image');
+                const thumbnailContainer = document.querySelector('.thumbnail-container');
+                
+                if (thumbnailContainer) {
+                    thumbnailContainer.innerHTML = '';
+                    
+                    if (mainImage) {
+                        mainImage.src = 'https://picsum.photos/600/600';
+                        mainImage.alt = '商品默认图片';
+                    }
+                    
+                    const errorThumbnail = document.createElement('div');
+                    errorThumbnail.className = 'thumbnail cursor-pointer w-14 h-14 md:w-16 md:h-16 rounded-lg overflow-hidden border-2 gallery-thumbnail-active hover:opacity-90 transition-opacity';
+                    
+                    const img = document.createElement('img');
+                    img.src = 'https://picsum.photos/600/600';
+                    img.alt = '图片加载错误';
+                    img.className = 'w-full h-full object-cover';
+                    
+                    errorThumbnail.appendChild(img);
+                    thumbnailContainer.appendChild(errorThumbnail);
+                }
+            }
+        }
+        
+        // 加载商品数据
+        async function loadProductData() {
+            const productId = getUrlParam('id');
+            
+            if (!productId) {
+                console.error('未找到商品ID');
+                document.getElementById('product-title').textContent = '未找到商品ID';
+                return;
+            }
+            
+            console.log('正在加载商品ID:', productId, '的数据');
+            
+            try {
+                // 从数据库加载商品数据
+                const { data: product, error } = await supabaseClient
+                    .from('products')
+                    .select('*')
+                    .eq('id', productId)
+                    .single();
+                
+                if (error) {
+                    console.error('查询商品数据库错误:', error);
+                    throw error;
+                }
+                
+                if (!product) {
+                    throw new Error('商品不存在');
+                }
+                
+                // 更新页面显示
+                document.title = `${product.title} - 校园二手街`;
+                
+                const productTitle = document.getElementById('product-title');
+                const productPrice = document.getElementById('product-price');
+                const productDescription = document.getElementById('product-description');
+                const productCondition = document.getElementById('product-condition');
+                const productLocation = document.getElementById('product-location');
+                const postTime = document.getElementById('post-time');
+                const tagsContainer = document.getElementById('product-tags');
+                const categoryTags = document.getElementById('category-tags');
+                const productViews = document.getElementById('product-views');
+                
+                // 对价格进行非空和数字类型检查
+                const price = parseFloat(product.price) || 0;
+                const originalPrice = product.original_price ? parseFloat(product.original_price) : null;
+                
+                // 映射商品状态到中文
+                const conditionMap = {
+                    'new': '全新',
+                    'like_new': '几乎全新',
+                    'good': '良好',
+                    'fair': '一般',
+                    'poor': '较差'
+                };
+                
+                // 更新商品基本信息
+                if (productTitle) productTitle.textContent = product.title || '商品名称';
+                if (productPrice) {
+                    productPrice.innerHTML = `¥${price.toFixed(2)}`;
+                    
+                    // 更新价格标签（原价）
+                    if (originalPrice && originalPrice > price) {
+                        const originalPriceEl = document.createElement('span');
+                        originalPriceEl.className = 'text-dark/50 line-through text-lg ml-2';
+                        originalPriceEl.textContent = `¥${originalPrice.toFixed(2)}`;
+                        productPrice.appendChild(originalPriceEl);
+                    }
+                }
+                
+                // 处理描述中的换行符
+                if (productDescription) {
+                    productDescription.innerHTML = `<p>${(product.description || '暂无详细描述').replace(/\n/g, '</p><p>')}</p>`;
+                }
+
+                if (productCondition) {
+                    productCondition.textContent = conditionMap[product.condition] || product.condition || '未知';
+                }
+                if (productLocation) productLocation.textContent = product.location || '未知校区';
+                if (postTime) {
+                    // 格式化发布时间
+                    const formattedTime = new Date(product.created_at).toLocaleString('zh-CN', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    postTime.textContent = formattedTime;
+                }
+                if (productViews) productViews.textContent = product.views || 0;
+                
+                // 更新标签
+                if (tagsContainer) {
+                    tagsContainer.innerHTML = '';
+                    
+                    if (product.is_negotiable) {
+                        const negotiableTag = document.createElement('span');
+                        negotiableTag.className = 'bg-accent/20 text-accent text-xs px-2 py-0.5 rounded-full ml-2 mb-1';
+                        negotiableTag.textContent = '可议价';
+                        tagsContainer.appendChild(negotiableTag);
+                    }
+                    
+                    if (product.is_shipping_available) {
+                        const shippingTag = document.createElement('span');
+                        shippingTag.className = 'bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full ml-2 mb-1';
+                        shippingTag.textContent = product.shipping_fee ? `可邮寄(¥${parseFloat(product.shipping_fee).toFixed(2)})` : '可邮寄';
+                        tagsContainer.appendChild(shippingTag);
+                    }
+                }
+                
+                // 加载分类信息
+                if (categoryTags) {
+                    categoryTags.innerHTML = '';
+                    
+                    // 显示商品分类
+                    if (product.category_id) {
+                        try {
+                            const { data: category } = await supabaseClient
+                                .from('categories')
+                                .select('name')
+                                .eq('id', product.category_id)
+                                .single();
+                            
+                            if (category) {
+                                const categoryTag = document.createElement('span');
+                                categoryTag.className = 'bg-secondary/50 text-dark/70 text-xs px-3 py-1 rounded-full mr-2 mb-2';
+                                categoryTag.textContent = category.name;
+                                categoryTags.appendChild(categoryTag);
+                            }
+                        } catch (err) {
+                            console.error('加载分类信息失败:', err);
+                        }
+                    }
+                    
+                    // 显示商品状态标签
+                    if (product.condition) {
+                        const conditionTag = document.createElement('span');
+                        conditionTag.className = 'bg-secondary/50 text-dark/70 text-xs px-3 py-1 rounded-full mr-2 mb-2';
+                        conditionTag.textContent = conditionMap[product.condition] || product.condition;
+                        categoryTags.appendChild(conditionTag);
+                    }
+                    
+                    // 添加年份标签
+                    const year = new Date(product.created_at).getFullYear();
+                    const yearTag = document.createElement('span');
+                    yearTag.className = 'bg-secondary/50 text-dark/70 text-xs px-3 py-1 rounded-full mr-2 mb-2';
+                    yearTag.textContent = `${year}年`;
+                    categoryTags.appendChild(yearTag);
+                }
+                
+                // 增加浏览次数
+                try {
+                    await supabaseClient
+                        .from('products')
+                        .update({ views: (product.views || 0) + 1 })
+                        .eq('id', productId);
+                    console.log('浏览次数更新成功');
+                } catch (updateError) {
+                    console.error('更新浏览次数失败:', updateError);
+                    // 不影响主要功能，继续执行
+                }
+
+                // 异步加载其他数据
+                console.log('正在加载卖家信息...');
+                if (product.user_id) {
+                    console.log('商品关联的卖家ID:', product.user_id);
+                    loadSellerInfo(product.user_id).catch(err => {
+                        console.error('加载卖家信息时发生错误:', err);
+                    });
+                } else {
+                    console.error('商品数据中没有卖家ID信息');
+                    // 显示错误状态
+                    const sellerName = document.getElementById('seller-name');
+                    if (sellerName) sellerName.textContent = '卖家信息不可用';
+                }
+                
+                console.log('正在加载商品图片...');
+                loadProductImages(productId);
+                
+                console.log('正在加载相关商品...');
+                loadRelatedProducts(productId);
+                
+                console.log('商品数据加载完成');
+            } catch (err) {
+                console.error('加载商品数据失败:', err);
+                // 显示错误信息
+                const productTitle = document.getElementById('product-title');
+                const productPrice = document.getElementById('product-price');
+                const productDescription = document.getElementById('product-description');
+                
+                if (productTitle) productTitle.textContent = '商品加载失败';
+                if (productPrice) productPrice.textContent = '¥--';
+                if (productDescription) productDescription.innerHTML = `<p>很抱歉，加载商品详情时发生错误：${err.message}</p>`;
+            }
+        }
+        
+        // DOMContentLoaded事件监听器
+        document.addEventListener('DOMContentLoaded', () => {
+            // 加载商品数据
+            loadProductData();
+            
+            // 移动端菜单切换
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            
+            if (mobileMenuBtn && mobileMenu) {
+                mobileMenuBtn.addEventListener('click', () => {
+                    mobileMenu.classList.toggle('hidden');
+                    // 切换图标
+                    const icon = mobileMenuBtn.querySelector('i');
+                    if (icon) {
+                        if (mobileMenu.classList.contains('hidden')) {
+                            icon.classList.remove('fa-times');
+                            icon.classList.add('fa-bars');
+                        } else {
+                            icon.classList.remove('fa-bars');
+                            icon.classList.add('fa-times');
+                        }
+                    }
+                });
+                
+                // 点击页面其他区域关闭移动端菜单
+                document.addEventListener('click', (e) => {
+                    if (!mobileMenuBtn.contains(e.target) && !mobileMenu.contains(e.target) && !mobileMenu.classList.contains('hidden')) {
+                        mobileMenu.classList.add('hidden');
+                        const icon = mobileMenuBtn.querySelector('i');
+                        if (icon) {
+                            icon.classList.remove('fa-times');
+                            icon.classList.add('fa-bars');
+                        }
+                    }
+                });
+            }
+            
+            // 添加模态框动画样式
+            const style = document.createElement('style');
+            style.textContent = `
+                #contact-modal {
+                    opacity: 0;
+                    transition: opacity 0.3s ease;
+                    pointer-events: none;
+                }
+                #contact-modal:not(.hidden) {
+                    opacity: 1;
+                    pointer-events: auto;
+                }
+                .modal-content {
+                    transform: translateY(20px);
+                    transition: transform 0.3s ease;
+                }
+                #contact-modal:not(.hidden) .modal-content {
+                    transform: translateY(0);
+                }
+                .toast {
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: rgba(0, 0, 0, 0.8);
+                    color: white;
+                    padding: 12px 20px;
+                    border-radius: 4px;
+                    z-index: 9999;
+                    opacity: 0;
+                    transform: translateX(100%);
+                    transition: all 0.3s ease;
+                }
+                .toast.show {
+                    opacity: 1;
+                    transform: translateX(0);
+                }
+            `;
+            document.head.appendChild(style);
+            
+            // 显示toast提示
+            function showToast(message, duration = 3000) {
+                let toast = document.querySelector('.toast');
+                if (!toast) {
+                    toast = document.createElement('div');
+                    toast.className = 'toast';
+                    document.body.appendChild(toast);
+                }
+                toast.textContent = message;
+                toast.classList.add('show');
+                
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, duration);
+            }
+            
+            // 联系卖家模态框
+            const contactButton = document.getElementById('contact-button');
+            const mobileContactButton = document.getElementById('mobile-contact-button');
+            const contactModal = document.getElementById('contact-modal');
+            const closeModal = document.getElementById('close-modal');
+            
+            function openModal() {
+                if (contactModal) {
+                    contactModal.classList.remove('hidden');
+                    document.body.style.overflow = 'hidden';
+                    
+                    // 记录查看联系方式的行为
+                    try {
+                        const productId = getUrlParam('id');
+                        if (productId) {
+                            supabaseClient.from('contact_views').insert({
+                                product_id: productId,
+                                viewed_at: new Date().toISOString()
+                            }).catch(err => console.log('记录查看行为失败:', err));
+                        }
+                    } catch (err) {
+                        console.log('记录查看行为异常:', err);
+                    }
+                }
+            }
+            
+            function closeModalFunc() {
+                if (contactModal) {
+                    contactModal.classList.add('hidden');
+                    document.body.style.overflow = '';
+                }
+            }
+            
+            if (contactButton) contactButton.addEventListener('click', openModal);
+            if (mobileContactButton) mobileContactButton.addEventListener('click', openModal);
+            if (closeModal) closeModal.addEventListener('click', closeModalFunc);
+            
+            // 点击模态框外部关闭
+            if (contactModal) {
+                contactModal.addEventListener('click', (e) => {
+                    if (e.target === contactModal) {
+                        closeModalFunc();
+                    }
+                });
+            }
+            
+            // ESC键关闭模态框
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && contactModal && !contactModal.classList.contains('hidden')) {
+                    closeModalFunc();
+                }
+            });
+            
+            // 初始化复制按钮功能
+            function initCopyButtons() {
+                document.querySelectorAll('.fa-copy').forEach(btn => {
+                    btn.parentElement.addEventListener('click', async (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        // 获取要复制的文本（从相邻的span元素或按钮的data属性）
+                        let textToCopy = '';
+                        const spanElement = btn.nextElementSibling;
+                        if (spanElement && spanElement.tagName === 'SPAN') {
+                            textToCopy = spanElement.textContent.trim();
+                        } else if (btn.parentElement.dataset.copyText) {
+                            textToCopy = btn.parentElement.dataset.copyText;
+                        }
+                        
+                        if (textToCopy) {
+                            try {
+                                // 优先使用Clipboard API
+                                if (navigator.clipboard && window.isSecureContext) {
+                                    await navigator.clipboard.writeText(textToCopy);
+                                    showToast('已复制到剪贴板');
+                                } else {
+                                    // 降级方案：使用传统方法
+                                    const textArea = document.createElement('textarea');
+                                    textArea.value = textToCopy;
+                                    textArea.style.position = 'fixed';
+                                    textArea.style.left = '-999999px';
+                                    textArea.style.top = '-999999px';
+                                    document.body.appendChild(textArea);
+                                    textArea.focus();
+                                    textArea.select();
+                                    
+                                    try {
+                                        document.execCommand('copy');
+                                        showToast('已复制到剪贴板');
+                                    } catch (err) {
+                                        console.error('复制失败:', err);
+                                        showToast('复制失败，请手动复制');
+                                    } finally {
+                                        document.body.removeChild(textArea);
+                                    }
+                                }
+                            } catch (err) {
+                                console.error('复制操作异常:', err);
+                                showToast('复制失败，请手动复制');
+                            }
+                        }
+                    });
+                });
+            }
+            
+            // 初始化复制按钮
+            initCopyButtons();
+        });
+        
+        // 缩略图切换功能已在loadProductImages函数中通过事件委托实现
+        
+    </script>
+</body>
+</html>

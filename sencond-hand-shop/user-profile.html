@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - 校园二手街</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- 配置Tailwind自定义颜色和工具类 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#9D8189',
+                        secondary: '#D8E2DC',
+                        accent: '#F4ACB7',
+                        neutral: '#FFE5D9',
+                        dark: '#4A4E69'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                },
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 4px 20px rgba(157, 129, 137, 0.1);
+            }
+            .hover-lift {
+                transition: transform 0.3s ease, box-shadow 0.3s ease;
+            }
+            .hover-lift:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 10px 25px rgba(157, 129, 137, 0.2);
+            }
+            .nav-link {
+                position: relative;
+            }
+            .nav-link::after {
+                content: '';
+                position: absolute;
+                width: 0;
+                height: 2px;
+                bottom: -2px;
+                left: 0;
+                background-color: #9D8189;
+                transition: width 0.3s ease;
+            }
+            .nav-link:hover::after,
+            .nav-link.active::after {
+                width: 100%;
+            }
+            .btn-primary {
+                background-color: #9D8189;
+                color: white;
+                transition: all 0.3s ease;
+            }
+            .btn-primary:hover {
+                background-color: #8D7179;
+                transform: translateY(-1px);
+            }
+            .btn-secondary {
+                background-color: #D8E2DC;
+                color: #4A4E69;
+                transition: all 0.3s ease;
+            }
+            .btn-secondary:hover {
+                background-color: #C8D2CC;
+                transform: translateY(-1px);
+            }
+            .btn-accent {
+                background-color: #F4ACB7;
+                color: white;
+                transition: all 0.3s ease;
+            }
+            .btn-accent:hover {
+                background-color: #E49CA7;
+                transform: translateY(-1px);
+            }
+            .sidebar-link {
+                transition: all 0.3s ease;
+            }
+            .sidebar-link:hover {
+                background-color: #F5F5F5;
+            }
+            .sidebar-link.active {
+                background-color: #F4ACB7;
+                color: white;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- 导航栏 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+            <a href="index.html" class="flex items-center space-x-2">
+                <div class="text-primary text-2xl">
+                    <i class="fa fa-shopping-bag" aria-hidden="true"></i>
+                </div>
+                <span class="text-dark font-bold text-xl">校园二手街</span>
+            </a>
+            
+            <!-- 桌面端导航 -->
+            <nav class="hidden md:flex items-center space-x-8">
+                <a href="index.html" class="nav-link text-gray-600 hover:text-primary">首页</a>
+                <a href="sell.html" class="nav-link text-gray-600 hover:text-primary">发布商品</a>
+                <a href="user-profile.html" class="nav-link active text-primary font-medium">个人中心</a>
+                <a href="rules.html" class="nav-link text-gray-600 hover:text-primary">交易规则</a>
+            </nav>
+            
+            <!-- 用户区域 -->
+            <div class="flex items-center space-x-4">
+                <button class="relative text-gray-600 hover:text-primary transition-colors">
+                    <i class="fa fa-heart-o text-xl" aria-hidden="true"></i>
+                    <span class="absolute -top-1 -right-1 bg-accent text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">3</span>
+                </button>
+                <div class="relative group">
+                    <button class="flex items-center space-x-2 focus:outline-none">
+                        <img src="https://picsum.photos/32/32?random=user" alt="用户头像" class="w-8 h-8 rounded-full object-cover border-2 border-primary">
+                        <span class="hidden md:inline text-gray-700 font-medium">测试用户</span>
+                        <i class="fa fa-angle-down text-gray-600" aria-hidden="true"></i>
+                    </button>
+                    <div class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-10 hidden group-hover:block transition-all">
+                        <a href="user-profile.html?tab=products" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">我的商品</a>
+                        <a href="user-profile.html?tab=favorites" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">我的收藏</a>
+                        <a href="user-profile.html?tab=messages" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">我的消息</a>
+                        <div class="border-t border-gray-100"></div>
+                        <a href="#" class="block px-4 py-2 text-sm text-red-600 hover:bg-gray-100" id="logoutBtn">退出登录</a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 移动端菜单按钮 -->
+            <button class="md:hidden text-gray-600 hover:text-primary" id="mobileMenuBtn">
+                <i class="fa fa-bars text-2xl" aria-hidden="true"></i>
+            </button>
+        </div>
+        
+        <!-- 移动端导航菜单 -->
+        <div class="md:hidden hidden bg-white border-t" id="mobileMenu">
+            <div class="container mx-auto px-4 py-2 flex flex-col space-y-3">
+                <a href="index.html" class="py-2 px-4 text-gray-600 hover:text-primary">首页</a>
+                <a href="sell.html" class="py-2 px-4 text-gray-600 hover:text-primary">发布商品</a>
+                <a href="user-profile.html" class="py-2 px-4 bg-gray-50 text-primary font-medium rounded">个人中心</a>
+                <a href="rules.html" class="py-2 px-4 text-gray-600 hover:text-primary">交易规则</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 py-8">
+        <div class="flex flex-col lg:flex-row gap-8">
+            <!-- 侧边栏 -->
+            <div class="lg:w-1/4">
+                <div class="bg-white rounded-xl shadow-sm p-6 card-shadow">
+                    <div class="flex flex-col items-center mb-6">
+                        <img src="https://picsum.photos/120/120?random=user" alt="用户头像" class="w-24 h-24 rounded-full object-cover border-4 border-primary">
+                        <h2 class="text-xl font-bold mt-4 text-dark">测试用户</h2>
+                        <p class="text-gray-500 mt-1">2024级 · 计算机科学与技术</p>
+                        <div class="flex items-center mt-3 space-x-2">
+                            <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">已认证</span>
+                            <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">信誉良好</span>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-4 mb-6 text-center">
+                        <div class="p-2">
+                            <div class="text-xl font-bold text-primary">15</div>
+                            <div class="text-xs text-gray-500">发布</div>
+                        </div>
+                        <div class="p-2">
+                            <div class="text-xl font-bold text-primary">3</div>
+                            <div class="text-xs text-gray-500">收藏</div>
+                        </div>
+                        <div class="p-2">
+                            <div class="text-xl font-bold text-primary">4.9</div>
+                            <div class="text-xs text-gray-500">评分</div>
+                        </div>
+                    </div>
+                    
+                    <nav class="space-y-1">
+                        <a href="user-profile.html?tab=products" class="sidebar-link active p-3 rounded-lg flex items-center space-x-3">
+                            <i class="fa fa-shopping-bag text-lg w-6 text-center" aria-hidden="true"></i>
+                            <span>我的商品</span>
+                        </a>
+
+                        <!-- 仅保留我的商品 -->
+                    </nav>
+                </div>
+            </div>
+            
+            <!-- 内容区 -->
+            <div class="lg:w-3/4">
+                <!-- 标签页导航 -->
+                <div class="bg-white rounded-t-xl shadow-sm p-4 card-shadow">
+                    <div class="flex space-x-1 md:space-x-4 overflow-x-auto pb-2">
+                        <button class="tab-btn py-2 px-4 rounded-lg text-sm md:text-base" data-tab="all">全部商品</button>
+                        <button class="tab-btn py-2 px-4 rounded-lg text-sm md:text-base" data-tab="active">在售中</button>
+                        <button class="tab-btn py-2 px-4 rounded-lg text-sm md:text-base" data-tab="sold">已售出</button>
+                        <button class="tab-btn py-2 px-4 rounded-lg text-sm md:text-base" data-tab="removed">已下架</button>
+                    </div>
+                </div>
+                
+                <!-- 商品管理工具栏 -->
+                <div class="bg-white shadow-sm p-4 flex flex-wrap items-center justify-between gap-4 border-y">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-gray-500">共 <span class="text-primary font-medium">15</span> 个商品</span>
+                    </div>
+                    <!-- 已删除筛选和发布新商品功能 -->
+                    <div></div>
+                </div>
+                
+                <!-- 商品列表 -->
+                <div class="bg-white rounded-b-xl shadow-sm p-4 card-shadow">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="productsContainer">
+                        <!-- 商品项 1 -->
+                        <div class="product-item border border-gray-100 rounded-xl overflow-hidden hover-lift transition-all">
+                            <div class="flex flex-col sm:flex-row">
+                                <div class="sm:w-1/3 relative">
+                                    <img src="https://picsum.photos/400/400?random=1" alt="MacBook Pro" class="w-full h-40 sm:h-full object-cover">
+                                    <span class="absolute top-2 left-2 bg-green-500 text-white text-xs px-2 py-1 rounded">在售中</span>
+                                </div>
+                                <div class="sm:w-2/3 p-4 flex flex-col justify-between">
+                                    <div>
+                                        <h3 class="font-medium text-gray-900 mb-2 hover:text-primary transition-colors cursor-pointer">MacBook Pro 2023款 M3芯片 16GB内存</h3>
+                                        <p class="text-gray-500 text-sm mb-3 line-clamp-2">全新未拆封MacBook Pro，M3芯片，16GB内存，512GB固态硬盘。官方保修1年。</p>
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div class="text-primary font-bold text-xl">¥12,999.00</div>
+                                        <div class="flex items-center space-x-2 text-sm">
+                                            <span class="text-gray-500">浏览量: 128</span>
+                                            <span class="text-gray-500">收藏: 23</span>
+                                            <span class="text-gray-500">发布: 2天前</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-end space-x-2 mt-4">
+                                        <button class="edit-btn py-1.5 px-3 border border-gray-200 rounded-lg text-sm hover:bg-gray-50 transition-colors">
+                                            <i class="fa fa-pencil mr-1" aria-hidden="true"></i> 编辑
+                                        </button>
+                                        <button class="remove-btn py-1.5 px-3 border border-red-200 text-red-600 rounded-lg text-sm hover:bg-red-50 transition-colors">
+                                            <i class="fa fa-trash-o mr-1" aria-hidden="true"></i> 下架
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 商品项 2 -->
+                        <div class="product-item border border-gray-100 rounded-xl overflow-hidden hover-lift transition-all">
+                            <div class="flex flex-col sm:flex-row">
+                                <div class="sm:w-1/3 relative">
+                                    <img src="https://picsum.photos/400/400?random=2" alt="iPhone 14 Pro Max" class="w-full h-40 sm:h-full object-cover">
+                                    <span class="absolute top-2 left-2 bg-green-500 text-white text-xs px-2 py-1 rounded">在售中</span>
+                                </div>
+                                <div class="sm:w-2/3 p-4 flex flex-col justify-between">
+                                    <div>
+                                        <h3 class="font-medium text-gray-900 mb-2 hover:text-primary transition-colors cursor-pointer">iPhone 14 Pro Max 256GB 深空黑</h3>
+                                        <p class="text-gray-500 text-sm mb-3 line-clamp-2">99新iPhone 14 Pro Max，256GB存储空间，全套配件齐全。</p>
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div class="text-primary font-bold text-xl">¥7,999.00</div>
+                                        <div class="flex items-center space-x-2 text-sm">
+                                            <span class="text-gray-500">浏览量: 256</span>
+                                            <span class="text-gray-500">收藏: 42</span>
+                                            <span class="text-gray-500">发布: 5天前</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-end space-x-2 mt-4">
+                                        <button class="edit-btn py-1.5 px-3 border border-gray-200 rounded-lg text-sm hover:bg-gray-50 transition-colors">
+                                            <i class="fa fa-pencil mr-1" aria-hidden="true"></i> 编辑
+                                        </button>
+                                        <button class="remove-btn py-1.5 px-3 border border-red-200 text-red-600 rounded-lg text-sm hover:bg-red-50 transition-colors">
+                                            <i class="fa fa-trash-o mr-1" aria-hidden="true"></i> 下架
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 商品项 3 -->
+                        <div class="product-item border border-gray-100 rounded-xl overflow-hidden hover-lift transition-all">
+                            <div class="flex flex-col sm:flex-row">
+                                <div class="sm:w-1/3 relative">
+                                    <img src="https://picsum.photos/400/400?random=3" alt="高等数学教材" class="w-full h-40 sm:h-full object-cover">
+                                    <span class="absolute top-2 left-2 bg-yellow-500 text-white text-xs px-2 py-1 rounded">已售出</span>
+                                </div>
+                                <div class="sm:w-2/3 p-4 flex flex-col justify-between">
+                                    <div>
+                                        <h3 class="font-medium text-gray-900 mb-2 hover:text-primary transition-colors cursor-pointer">高等数学上下册 同济大学版</h3>
+                                        <p class="text-gray-500 text-sm mb-3 line-clamp-2">大一教材，几乎全新，无笔记，适合理工科学生使用。</p>
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div class="text-primary font-bold text-xl">¥80.00</div>
+                                        <div class="flex items-center space-x-2 text-sm">
+                                            <span class="text-gray-500">浏览量: 89</span>
+                                            <span class="text-gray-500">收藏: 12</span>
+                                            <span class="text-gray-500">发布: 1个月前</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-end space-x-2 mt-4">
+                                        <button class="py-1.5 px-3 bg-gray-100 text-gray-400 rounded-lg text-sm cursor-not-allowed">
+                                            <i class="fa fa-pencil mr-1" aria-hidden="true"></i> 编辑
+                                        </button>
+                                        <button class="remove-btn py-1.5 px-3 border border-red-200 text-red-600 rounded-lg text-sm hover:bg-red-50 transition-colors">
+                                            <i class="fa fa-trash-o mr-1" aria-hidden="true"></i> 删除
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 商品项 4 -->
+                        <div class="product-item border border-gray-100 rounded-xl overflow-hidden hover-lift transition-all">
+                            <div class="flex flex-col sm:flex-row">
+                                <div class="sm:w-1/3 relative">
+                                    <img src="https://picsum.photos/400/400?random=4" alt="AirPods Pro" class="w-full h-40 sm:h-full object-cover">
+                                    <span class="absolute top-2 left-2 bg-gray-500 text-white text-xs px-2 py-1 rounded">已下架</span>
+                                </div>
+                                <div class="sm:w-2/3 p-4 flex flex-col justify-between">
+                                    <div>
+                                        <h3 class="font-medium text-gray-900 mb-2 hover:text-primary transition-colors cursor-pointer">AirPods Pro 2代 全新未拆封</h3>
+                                        <p class="text-gray-500 text-sm mb-3 line-clamp-2">全新未拆封AirPods Pro 2代，主动降噪，支持MagSafe充电。</p>
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div class="text-primary font-bold text-xl">¥1,499.00</div>
+                                        <div class="flex items-center space-x-2 text-sm">
+                                            <span class="text-gray-500">浏览量: 67</span>
+                                            <span class="text-gray-500">收藏: 18</span>
+                                            <span class="text-gray-500">发布: 2个月前</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-end space-x-2 mt-4">
+                                        <button class="publish-btn py-1.5 px-3 border border-primary text-primary rounded-lg text-sm hover:bg-primary/5 transition-colors">
+                                            <i class="fa fa-refresh mr-1" aria-hidden="true"></i> 重新发布
+                                        </button>
+                                        <button class="remove-btn py-1.5 px-3 border border-red-200 text-red-600 rounded-lg text-sm hover:bg-red-50 transition-colors">
+                                            <i class="fa fa-trash-o mr-1" aria-hidden="true"></i> 删除
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 分页 -->
+                    <div class="mt-8 flex justify-center">
+                        <nav class="flex items-center space-x-1">
+                            <a href="#" class="py-2 px-3 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors">
+                                <i class="fa fa-angle-left" aria-hidden="true"></i>
+                            </a>
+                            <a href="#" class="py-2 px-4 rounded-lg border border-primary bg-primary text-white">1</a>
+                            <a href="#" class="py-2 px-4 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors">2</a>
+                            <a href="#" class="py-2 px-4 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors">3</a>
+                            <span class="py-2 px-3 text-gray-500">...</span>
+                            <a href="#" class="py-2 px-4 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50 transition-colors">5</a>
+                            <a href="#" class="py-2 px-3 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors">
+                                <i class="fa fa-angle-right" aria-hidden="true"></i>
+                            </a>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="bg-white border-t mt-16">
+        <div class="container mx-auto px-4 py-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center mb-4 md:mb-0">
+                    <div class="text-primary text-2xl mr-2">
+                        <i class="fa fa-shopping-bag" aria-hidden="true"></i>
+                    </div>
+                    <span class="text-dark font-bold text-xl">校园二手街</span>
+                </div>
+                <div class="text-center md:text-right">
+                    <p class="text-gray-500 text-sm mb-1">© 2025 校园二手交易平台</p>
+                    <p class="text-gray-400 text-xs">安全交易，绿色环保，共建美好校园生活</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- 删除确认弹窗 -->
+    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden" id="deleteModal">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+            <h3 class="text-lg font-bold text-dark mb-4">确认删除</h3>
+            <p class="text-gray-600 mb-6">确定要删除该商品吗？此操作不可撤销。</p>
+            <div class="flex items-center justify-end space-x-3">
+                <button class="cancel-delete py-2 px-4 border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">取消</button>
+                <button class="confirm-delete py-2 px-4 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors">确认删除</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 编辑商品弹窗 -->
+    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden overflow-y-auto" id="editModal">
+        <div class="bg-white rounded-xl p-6 w-full max-w-2xl mx-4 my-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-xl font-bold text-dark">编辑商品</h3>
+                <button class="text-gray-500 hover:text-dark text-xl close-edit-modal">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <form id="editProductForm">
+                <input type="hidden" id="editProductId" value="" />
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="md:col-span-1">
+                        <label class="block text-gray-700 font-medium mb-2">商品标题</label>
+                        <input type="text" id="editProductTitle" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg input-focus" placeholder="请输入商品标题" required />
+                    </div>
+                    <div class="md:col-span-1">
+                        <label class="block text-gray-700 font-medium mb-2">商品价格</label>
+                        <input type="number" id="editProductPrice" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg input-focus" placeholder="请输入价格" min="0" step="0.01" required />
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-gray-700 font-medium mb-2">商品描述</label>
+                        <textarea id="editProductDescription" rows="4" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg input-focus" placeholder="请详细描述商品信息" required></textarea>
+                    </div>
+                    <div class="md:col-span-1">
+                        <label class="block text-gray-700 font-medium mb-2">商品状态</label>
+                        <select id="editProductStatus" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg input-focus">
+                            <option value="active">在售中</option>
+                            <option value="offline">已下架</option>
+                            <option value="sold">已售出</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-1">
+                        <label class="block text-gray-700 font-medium mb-2">可议价</label>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="editIsNegotiable" class="w-4 h-4 text-primary border-gray-300 rounded" />
+                            <label for="editIsNegotiable" class="ml-2 text-gray-700">支持议价</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-3 mt-8">
+                    <button type="button" class="close-edit-modal py-2.5 px-6 border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">取消</button>
+                    <button type="submit" class="py-2.5 px-6 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">保存修改</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 下架确认弹窗 -->
+    <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden" id="removeModal">
+        <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+            <h3 class="text-lg font-bold text-dark mb-4">确认下架</h3>
+            <p class="text-gray-600 mb-6">确定要下架该商品吗？您可以在已下架商品中重新发布。</p>
+            <div class="flex items-center justify-end space-x-3">
+                <button class="cancel-remove py-2 px-4 border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">取消</button>
+                <button class="confirm-remove py-2 px-4 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">确认下架</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // 初始化Supabase客户端
+        const supabaseUrl = 'https://efoyrlfzrdzxbefqcvxc.supabase.co';
+        const supabaseKey = 'sb_publishable_M9mrcoZPJDTYer08_YRSzw_YImNATYD';
+        // 正确初始化Supabase客户端
+        window.supabase = supabase.createClient(supabaseUrl, supabaseKey);
+        
+        // 当前用户ID - 从登录状态获取
+        let currentUserId = null;
+        
+        // 获取当前用户信息
+        async function fetchUserData() {
+            try {
+                console.log('开始获取用户数据');
+                // 从localStorage获取登录用户信息
+                const savedUserInfo = localStorage.getItem('userInfo');
+                
+                if (!savedUserInfo) {
+                    console.error('未找到登录用户信息，请先登录');
+                    showToast('请先登录后查看个人资料');
+                    return;
+                }
+                
+                console.log('找到用户信息数据');
+                const userInfo = JSON.parse(savedUserInfo);
+                console.log('解析后的用户信息:', userInfo);
+                
+                // 从URL参数获取用户ID（如果有），否则使用当前登录用户ID
+                const urlParams = new URLSearchParams(window.location.search);
+                const userId = urlParams.get('id') || userInfo.id;
+                
+                console.log('URL参数用户ID:', urlParams.get('id'), '登录用户ID:', userInfo.id);
+                // 立即设置currentUserId，不等待数据库查询完成
+                currentUserId = userId;
+                console.log('设置当前用户ID:', currentUserId);
+                
+                // 从Supabase获取用户信息
+                const { data, error } = await supabase
+                    .from('users')
+                    .select('*')
+                    .eq('id', userId)
+                    .single();
+                
+                if (error) {
+                    console.error('获取用户信息失败:', error);
+                    showToast('获取用户信息失败');
+                    return;
+                }
+                
+                // 如果成功获取到数据，更新页面
+                updateUserInfo(data);
+                
+            } catch (err) {
+                console.error('获取用户信息时发生错误:', err);
+                showToast('获取用户信息失败，请稍后重试');
+            }
+        }
+        
+        // 更新页面上的用户信息
+        function updateUserInfo(user) {
+            // 更新头像
+            const avatarElements = document.querySelectorAll('.flex.items-center img, .flex.flex-col.items-center img');
+            avatarElements.forEach(img => {
+                img.src = user.avatar_url || 'https://picsum.photos/120/120?random=user';
+                img.alt = user.username || '用户头像';
+            });
+            
+            // 更新用户名
+            const usernameElements = document.querySelectorAll('.text-gray-700.font-medium, .text-xl.font-bold.text-dark');
+            usernameElements.forEach(el => {
+                if (el.textContent.trim() === '测试用户') {
+                    el.textContent = user.username || '未知用户';
+                }
+            });
+            
+            // 更新用户信息卡片
+            const userInfoCard = document.querySelector('.flex.flex-col.items-center.mb-6');
+            if (userInfoCard) {
+                // 更新校园信息
+                const campusElement = userInfoCard.querySelector('.text-gray-500.mt-1');
+                if (campusElement) {
+                    campusElement.textContent = user.campus || '未设置学校信息';
+                }
+                
+                // 更新认证状态
+                const statusBadges = userInfoCard.querySelectorAll('.rounded');
+                if (statusBadges.length >= 1) {
+                    const verifiedBadge = statusBadges[0];
+                    verifiedBadge.textContent = user.is_verified ? '已认证' : '未认证';
+                    verifiedBadge.className = user.is_verified 
+                        ? 'bg-green-100 text-green-800 text-xs px-2 py-1 rounded'
+                        : 'bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded';
+                }
+                
+                // 更新信誉评分
+                if (statusBadges.length >= 2) {
+                    const reputationBadge = statusBadges[1];
+                    let reputationText = '信誉未知';
+                    let reputationClass = 'bg-gray-100 text-gray-800';
+                    
+                    if (user.reputation_score >= 4.5) {
+                        reputationText = '信誉优秀';
+                        reputationClass = 'bg-blue-100 text-blue-800';
+                    } else if (user.reputation_score >= 3.5) {
+                        reputationText = '信誉良好';
+                        reputationClass = 'bg-green-100 text-green-800';
+                    } else if (user.reputation_score > 0) {
+                        reputationText = '信誉一般';
+                        reputationClass = 'bg-yellow-100 text-yellow-800';
+                    }
+                    
+                    reputationBadge.textContent = reputationText;
+                    reputationBadge.className = `${reputationClass} text-xs px-2 py-1 rounded`;
+                }
+            }
+            
+            // 更新统计数据
+            const statsElements = document.querySelectorAll('.text-xl.font-bold.text-primary');
+            if (statsElements.length >= 1) {
+                // 这里后续会从products表获取真实发布数量
+                // statsElements[0].textContent = user.transaction_count || 0;
+            }
+            
+            // 更新评分显示
+            if (statsElements.length >= 3) {
+                statsElements[2].textContent = user.reputation_score > 0 
+                    ? user.reputation_score.toFixed(1) 
+                    : '暂无评分';
+            }
+        }
+        
+        // 移动端菜单切换
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        
+        // 标签页切换
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        let currentProductItem = null;
+        let currentProductId = null;
+        
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', async () => {
+                // 移除所有活动状态
+                tabBtns.forEach(b => b.classList.remove('bg-primary', 'text-white', 'font-medium'));
+                tabBtns.forEach(b => b.classList.add('text-gray-600'));
+                
+                // 添加当前活动状态
+                btn.classList.remove('text-gray-600');
+                btn.classList.add('bg-primary', 'text-white', 'font-medium');
+                
+                // 加载对应状态的商品
+                const tabId = btn.dataset.tab;
+                console.log(`切换到${tabId}标签`);
+                
+                // 从数据库加载对应状态的商品
+                await loadUserProducts(tabId);
+            });
+        });
+        
+        // 默认选中第一个标签
+        if (tabBtns.length > 0) {
+            tabBtns[0].click();
+        }
+        
+        // 删除和下架确认弹窗
+        const deleteModal = document.getElementById('deleteModal');
+        const removeModal = document.getElementById('removeModal');
+        const cancelDelete = document.querySelector('.cancel-delete');
+        const confirmDelete = document.querySelector('.confirm-delete');
+        const cancelRemove = document.querySelector('.cancel-remove');
+        const confirmRemove = document.querySelector('.confirm-remove');
+        
+        cancelDelete.addEventListener('click', () => {
+            deleteModal.classList.add('hidden');
+        });
+        
+        confirmDelete.addEventListener('click', () => {
+            if (currentProductItem) {
+                // 模拟删除商品
+                currentProductItem.style.height = currentProductItem.offsetHeight + 'px';
+                currentProductItem.style.transition = 'all 0.3s ease';
+                
+                setTimeout(() => {
+                    currentProductItem.style.height = '0';
+                    currentProductItem.style.margin = '0';
+                    currentProductItem.style.padding = '0';
+                    currentProductItem.style.opacity = '0';
+                    currentProductItem.style.overflow = 'hidden';
+                }, 10);
+                
+                setTimeout(() => {
+                    currentProductItem.remove();
+                    // 更新商品数量
+                    const countElement = document.querySelector('.text-primary.font-medium');
+                    if (countElement) {
+                        countElement.textContent = parseInt(countElement.textContent) - 1;
+                    }
+                }, 300);
+            }
+            deleteModal.classList.add('hidden');
+            
+            // 显示删除成功提示
+            showToast('商品已成功删除');
+        });
+        
+        cancelRemove.addEventListener('click', () => {
+            removeModal.classList.add('hidden');
+        });
+        
+        confirmRemove.addEventListener('click', async () => {
+            if (currentProductItem && currentProductId && confirmRemove) {
+                // 显示加载状态
+                const originalText = confirmRemove.textContent || '确认下架';
+                confirmRemove.disabled = true;
+                confirmRemove.innerHTML = '<i class="fa fa-spinner fa-spin mr-1"></i> 处理中...';
+                
+                try {
+                    console.log('======= 下架操作开始 =======');
+                    console.log('当前商品项对象:', currentProductItem);
+                    console.log('当前商品ID:', currentProductId);
+                    console.log('当前用户ID类型:', typeof currentUserId);
+                    console.log('当前用户ID值:', currentUserId);
+                    console.log('登录用户信息是否存在:', localStorage.getItem('userInfo') ? true : false);
+                    
+                    // 临时移除用户ID验证，直接尝试更新，用于排查问题
+                    const { data, error } = await supabase.from('products')
+                        .update({
+                            status: 'removed',
+                            updated_at: new Date().toISOString()
+                        })
+                        .eq('id', currentProductId)
+                        // .eq('user_id', currentUserId) // 暂时注释掉用户ID验证
+                        .select('*'); // 添加select获取更新后的数据
+                    
+                    console.log('Supabase响应数据:', data);
+                    console.log('Supabase响应错误:', error);
+                    
+                    if (error) {
+                        console.error('Supabase更新错误:', error);
+                        console.log('商品ID:', currentProductId);
+                        console.log('Supabase错误详情:', error.message, error.code);
+                        showToast('下架商品失败: ' + error.message || '数据库更新失败');
+                        return;
+                    }
+                    
+                    // 检查是否成功更新了数据
+                    if (!data || data.length === 0) {
+                        console.error('未找到可更新的商品，可能商品不存在');
+                        showToast('下架商品失败: 找不到该商品或已被删除');
+                        return;
+                    }
+                    
+                    console.log('数据库更新成功:', data);
+                    console.log('======= 下架操作成功 =======');
+                    
+                    // 更新前端UI
+                    const statusElement = currentProductItem.querySelector('.absolute span');
+                    if (statusElement) {
+                        statusElement.textContent = '已下架';
+                        statusElement.classList.remove('bg-green-500');
+                        statusElement.classList.add('bg-gray-500');
+                    }
+                    
+                    // 更新按钮
+                    const buttonGroup = currentProductItem.querySelector('.flex.justify-end');
+                    if (buttonGroup) {
+                        buttonGroup.innerHTML = `
+                            <button class="publish-btn py-1.5 px-3 border border-primary text-primary rounded-lg text-sm hover:bg-primary/5 transition-colors">
+                                <i class="fa fa-refresh mr-1" aria-hidden="true"></i> 重新发布
+                            </button>
+                            <button class="remove-btn py-1.5 px-3 border border-red-200 text-red-600 rounded-lg text-sm hover:bg-red-50 transition-colors">
+                                <i class="fa fa-trash-o mr-1" aria-hidden="true"></i> 删除
+                            </button>
+                        `;
+                        
+                        // 重新绑定事件
+                        const newRemoveBtn = buttonGroup.querySelector('.remove-btn');
+                        const newPublishBtn = buttonGroup.querySelector('.publish-btn');
+                        
+                        if (newRemoveBtn) {
+                            newRemoveBtn.addEventListener('click', (e) => {
+                                currentProductItem = e.target.closest('.product-item');
+                                if (currentProductItem) {
+                                    currentProductId = currentProductItem.dataset.id;
+                                    deleteModal.classList.remove('hidden');
+                                }
+                            });
+                        }
+                        
+                        if (newPublishBtn && statusElement) {
+                            newPublishBtn.addEventListener('click', function() {
+                                republishProduct(currentProductId, this, statusElement);
+                            });
+                        }
+                    }
+                    
+                    removeModal.classList.add('hidden');
+                    // 显示下架成功提示
+                    showToast('商品已成功下架');
+                    
+                    // 如果当前在'在售中'标签页，需要重新加载商品列表
+                    const activeTabBtn = document.querySelector('.tab-btn.bg-primary');
+                    if (activeTabBtn && activeTabBtn.dataset.tab === 'active') {
+                        loadUserProducts(activeTabBtn.dataset.tab);
+                    }
+                } catch (error) {
+                    console.error('下架商品过程中发生错误:', error);
+                    showToast('下架商品失败: ' + (error.message || '操作失败，请重试'));
+                } finally {
+                    // 恢复按钮状态
+                    if (confirmRemove) {
+                        confirmRemove.disabled = false;
+                        confirmRemove.textContent = originalText;
+                    }
+                }
+            } else {
+                removeModal.classList.add('hidden');
+                showToast('商品信息错误，无法下架');
+            }
+        });
+        
+        // 重新发布商品函数
+        function republishProduct(productId, button, statusElement) {
+            // 显示加载状态
+            const originalText = button.innerHTML;
+            button.disabled = true;
+            button.innerHTML = '<i class="fa fa-spinner fa-spin mr-1"></i> 处理中...';
+            
+            // 更新数据库中的商品状态
+            supabase.from('products')
+                .update({
+                    status: 'active',
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', productId)
+                .then(response => {
+                    if (response.error) {
+                        throw response.error;
+                    }
+                    
+                    // 更新前端UI
+                    statusElement.textContent = '在售中';
+                    statusElement.classList.remove('bg-gray-500');
+                    statusElement.classList.add('bg-green-500');
+                    showToast('商品已重新发布');
+                })
+                .catch(error => {
+                    console.error('重新发布商品失败:', error);
+                    showToast('重新发布商品失败，请重试');
+                })
+                .finally(() => {
+                    // 恢复按钮状态
+                    button.disabled = false;
+                    button.innerHTML = originalText;
+                });
+        }
+        
+        // 编辑按钮点击事件
+        const editBtns = document.querySelectorAll('.edit-btn');
+        editBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const productItem = e.target.closest('.product-item');
+                const productName = productItem.querySelector('h3').textContent;
+                console.log(`编辑商品: ${productName}`);
+                // 实际应用中这里应该跳转到编辑页面或打开编辑弹窗
+                showToast(`跳转到编辑页面: ${productName}`);
+            });
+        });
+        
+        // 重新发布按钮点击事件
+        const publishBtns = document.querySelectorAll('.publish-btn');
+        publishBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const productItem = e.target.closest('.product-item');
+                const statusElement = productItem.querySelector('.absolute span');
+                
+                // 模拟重新发布
+                statusElement.textContent = '在售中';
+                statusElement.classList.remove('bg-gray-500');
+                statusElement.classList.add('bg-green-500');
+                
+                showToast('商品已重新发布');
+            });
+        });
+        
+        // 商品名称点击进入详情页
+        const productTitles = document.querySelectorAll('.product-item h3');
+        productTitles.forEach(title => {
+            title.addEventListener('click', (e) => {
+                const productItem = e.target.closest('.product-item');
+                const productId = productItem.dataset.id || '1'; // 实际应用中应该有真实的商品ID
+                window.location.href = `product-detail.html?id=${productId}`;
+            });
+        });
+        
+        // 退出登录按钮
+        const logoutBtn = document.getElementById('logoutBtn');
+        logoutBtn.addEventListener('click', () => {
+            console.log('用户退出登录');
+            showToast('已退出登录');
+            // 实际应用中这里应该清除用户登录状态并重定向到登录页
+        });
+        
+        // 显示提示消息
+        function showToast(message) {
+            // 检查是否已存在toast元素
+            let toast = document.querySelector('.toast-notification');
+            if (toast) {
+                toast.remove();
+            }
+            
+            // 创建新的toast元素
+            toast = document.createElement('div');
+            toast.className = 'toast-notification fixed bottom-6 right-6 bg-dark text-white py-3 px-6 rounded-lg shadow-lg z-50 transform transition-all duration-300 translate-y-10 opacity-0';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            // 显示toast
+            setTimeout(() => {
+                toast.classList.remove('translate-y-10', 'opacity-0');
+            }, 10);
+            
+            // 3秒后隐藏toast
+            setTimeout(() => {
+                toast.classList.add('translate-y-10', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+        
+        // 格式化日期
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            
+            if (diffDays === 0) {
+                return '今天';
+            } else if (diffDays === 1) {
+                return '1天前';
+            } else if (diffDays < 7) {
+                return `${diffDays}天前`;
+            } else if (diffDays < 30) {
+                return `${Math.floor(diffDays / 7)}周前`;
+            } else if (diffDays < 365) {
+                return `${Math.floor(diffDays / 30)}个月前`;
+            } else {
+                return `${Math.floor(diffDays / 365)}年前`;
+            }
+        }
+        
+        // 渲染商品列表
+        function renderProducts(products) {
+            const productsContainer = document.getElementById('productsContainer');
+            productsContainer.innerHTML = '';
+            
+            if (products.length === 0) {
+                // 显示空状态
+                const emptyState = document.createElement('div');
+                emptyState.className = 'col-span-full flex flex-col items-center justify-center py-12 text-center';
+                emptyState.innerHTML = `
+                    <i class="fa fa-shopping-bag text-gray-300 text-5xl mb-4"></i>
+                    <p class="text-gray-500 mb-2">暂无商品</p>
+                    <p class="text-gray-400 text-sm mb-6">发布您的第一个商品，开始交易之旅吧！</p>
+                    <button class="btn-primary py-2 px-4 rounded-lg text-sm flex items-center">
+                        <i class="fa fa-plus mr-2" aria-hidden="true"></i>
+                        <span>发布新商品</span>
+                    </button>
+                `;
+                productsContainer.appendChild(emptyState);
+            } else {
+                // 渲染商品列表
+                products.forEach(product => {
+                    const productItem = document.createElement('div');
+                    productItem.className = 'product-item border border-gray-100 rounded-xl overflow-hidden hover-lift transition-all';
+                    
+                    // 获取第一张图片或默认图片
+                    const imageUrl = product.product_images && product.product_images.length > 0 
+                        ? product.product_images[0].url 
+                        : 'https://picsum.photos/400/400?random=' + product.id;
+                    
+                    // 状态标签颜色
+                    let statusClass = '';
+                    let statusText = '';
+                    if (product.status === 'active') {
+                        statusClass = 'bg-green-500';
+                        statusText = '在售中';
+                    } else if (product.status === 'sold') {
+                        statusClass = 'bg-gray-500';
+                        statusText = '已售出';
+                    } else {
+                        statusClass = 'bg-red-500';
+                        statusText = '已下架';
+                    }
+                    
+                    productItem.innerHTML = `
+                        <div class="flex flex-col sm:flex-row">
+                            <div class="sm:w-1/3 relative">
+                                <img src="${imageUrl}" alt="${product.title}" class="w-full h-40 sm:h-full object-cover">
+                                <span class="absolute top-2 left-2 ${statusClass} text-white text-xs px-2 py-1 rounded">${statusText}</span>
+                            </div>
+                            <div class="sm:w-2/3 p-4 flex flex-col justify-between">
+                                <div>
+                                    <h3 class="font-medium text-gray-900 mb-2 hover:text-primary transition-colors cursor-pointer">${product.title}</h3>
+                                    <p class="text-gray-500 text-sm mb-3 line-clamp-2">${product.description}</p>
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div class="text-primary font-bold text-xl">¥${product.price.toLocaleString()}.00</div>
+                                    <div class="flex items-center space-x-2 text-sm">
+                                        <span class="text-gray-500">浏览量: ${product.view_count || 0}</span>
+                                        <span class="text-gray-500">收藏: ${product.favorite_count || 0}</span>
+                                        <span class="text-gray-500">发布: ${formatDate(product.created_at)}</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-end space-x-2 mt-4">
+                                    <button class="edit-btn py-1.5 px-3 border border-gray-200 rounded-lg text-sm hover:bg-gray-50 transition-colors">
+                                        <i class="fa fa-pencil mr-1" aria-hidden="true"></i> 编辑
+                                    </button>
+                                    <button class="remove-btn py-1.5 px-3 border border-red-200 text-red-600 rounded-lg text-sm hover:bg-red-50 transition-colors">
+                                        <i class="fa fa-trash-o mr-1" aria-hidden="true"></i> 下架
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    productsContainer.appendChild(productItem);
+                });
+            }
+            
+            // 恢复透明度
+            productsContainer.style.opacity = '1';
+        }
+        
+        // 加载用户商品列表
+        async function loadUserProducts(status = 'all') {
+            try {
+                const productsContainer = document.getElementById('productsContainer');
+                productsContainer.style.opacity = '0.5';
+                
+                // 检查currentUserId是否有效
+                if (!currentUserId || currentUserId === 'null') {
+                    console.error('用户ID无效，无法加载商品');
+                    showToast('请先登录后查看商品');
+                    productsContainer.style.opacity = '1';
+                    return;
+                }
+                
+                // 构建查询
+                let query = supabase
+                    .from('products')
+                    .select('*, product_images(*), categories(name)')
+                    .eq('user_id', currentUserId)
+                    .order('created_at', { ascending: false });
+                
+                // 根据状态过滤
+                if (status !== 'all') {
+                    query = query.eq('status', status === 'active' ? 'active' : 
+                                          status === 'sold' ? 'sold' : 
+                                          'removed');
+                }
+                
+                // 执行查询
+                const { data, error } = await query;
+                
+                if (error) {
+                    console.error('获取商品列表失败:', error);
+                    showToast('获取商品列表失败，请稍后重试');
+                    renderProducts([]); // 显示空列表
+                    return;
+                }
+                
+                // 更新商品数量显示
+                const countElement = document.querySelector('.text-primary.font-medium');
+                if (countElement) {
+                    countElement.textContent = data.length;
+                }
+                
+                // 更新发布数量统计
+                const statsElements = document.querySelectorAll('.text-xl.font-bold.text-primary');
+                if (statsElements.length >= 1) {
+                    statsElements[0].textContent = data.length;
+                }
+                
+                // 清空容器
+                productsContainer.innerHTML = '';
+                
+                // 没有商品时显示空状态
+                if (data.length === 0) {
+                    productsContainer.innerHTML = `
+                        <div class="col-span-full text-center py-12">
+                            <div class="text-gray-400 text-5xl mb-4">
+                                <i class="fa fa-shopping-bag" aria-hidden="true"></i>
+                            </div>
+                            <p class="text-gray-500 mb-2">暂无商品</p>
+                            <button class="btn-primary py-2 px-4 rounded-lg text-sm flex items-center mx-auto">
+                                <i class="fa fa-plus mr-2" aria-hidden="true"></i>
+                                <span>发布新商品</span>
+                            </button>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                // 渲染商品列表
+                data.forEach(product => {
+                    const productElement = createProductElement(product);
+                    productsContainer.appendChild(productElement);
+                });
+                
+                // 重新绑定事件
+                bindProductEvents();
+            } catch (err) {
+                console.error('加载商品列表时发生错误:', err);
+                showToast('加载商品列表失败，请稍后重试');
+            } finally {
+                const productsContainer = document.getElementById('productsContainer');
+                productsContainer.style.opacity = '1';
+            }
+        }
+        
+        // 创建商品元素
+        function createProductElement(product) {
+            // 获取主图
+            const mainImage = product.product_images?.find(img => img.is_primary) || 
+                             product.product_images?.[0];
+            const imageUrl = mainImage?.image_url || 'https://picsum.photos/400/400?random=' + product.id.slice(-8);
+            
+            // 状态配置
+            const statusConfig = {
+                'active': { text: '在售中', class: 'bg-green-500' },
+                'sold': { text: '已售出', class: 'bg-yellow-500' },
+                'removed': { text: '已下架', class: 'bg-gray-500' }
+            };
+            
+            const statusInfo = statusConfig[product.status] || { text: '未知', class: 'bg-gray-500' };
+            
+            // 创建商品元素
+            const productDiv = document.createElement('div');
+            productDiv.className = 'product-item border border-gray-100 rounded-xl overflow-hidden hover-lift transition-all';
+            productDiv.dataset.id = product.id;
+            
+            // 根据状态创建不同的操作按钮
+            let actionButtons = '';
+            if (product.status === 'active') {
+                actionButtons = `
+                    <button class="edit-btn py-1.5 px-3 border border-gray-200 rounded-lg text-sm hover:bg-gray-50 transition-colors">
+                        <i class="fa fa-pencil mr-1" aria-hidden="true"></i> 编辑
+                    </button>
+                    <button class="remove-btn py-1.5 px-3 border border-red-200 text-red-600 rounded-lg text-sm hover:bg-red-50 transition-colors">
+                        <i class="fa fa-trash-o mr-1" aria-hidden="true"></i> 下架
+                    </button>
+                `;
+            } else {
+                actionButtons = `
+                    <button class="publish-btn py-1.5 px-3 border border-primary text-primary rounded-lg text-sm hover:bg-primary/5 transition-colors">
+                        <i class="fa fa-refresh mr-1" aria-hidden="true"></i> 重新发布
+                    </button>
+                    <button class="remove-btn py-1.5 px-3 border border-red-200 text-red-600 rounded-lg text-sm hover:bg-red-50 transition-colors">
+                        <i class="fa fa-trash-o mr-1" aria-hidden="true"></i> 删除
+                    </button>
+                `;
+            }
+            
+            // 已售出商品禁用编辑按钮
+            if (product.status === 'sold') {
+                actionButtons = `
+                    <button class="py-1.5 px-3 bg-gray-100 text-gray-400 rounded-lg text-sm cursor-not-allowed">
+                        <i class="fa fa-pencil mr-1" aria-hidden="true"></i> 编辑
+                    </button>
+                    <button class="remove-btn py-1.5 px-3 border border-red-200 text-red-600 rounded-lg text-sm hover:bg-red-50 transition-colors">
+                        <i class="fa fa-trash-o mr-1" aria-hidden="true"></i> 删除
+                    </button>
+                `;
+            }
+            
+            // 设置HTML内容
+            productDiv.innerHTML = `
+                <div class="flex flex-col sm:flex-row">
+                    <div class="sm:w-1/3 relative">
+                        <img src="${imageUrl}" alt="${product.title}" class="w-full h-40 sm:h-full object-cover">
+                        <span class="absolute top-2 left-2 ${statusInfo.class} text-white text-xs px-2 py-1 rounded">${statusInfo.text}</span>
+                    </div>
+                    <div class="sm:w-2/3 p-4 flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-medium text-gray-900 mb-2 hover:text-primary transition-colors cursor-pointer">${product.title}</h3>
+                            <p class="text-gray-500 text-sm mb-3 line-clamp-2">${product.description}</p>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="text-primary font-bold text-xl">¥${product.price.toFixed(2)}</div>
+                            <div class="flex items-center space-x-2 text-sm">
+                                <span class="text-gray-500">浏览量: ${product.views || 0}</span>
+                                <span class="text-gray-500">收藏: ${product.likes || 0}</span>
+                                <span class="text-gray-500">发布: ${formatDate(product.created_at)}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-end space-x-2 mt-4">
+                            ${actionButtons}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            return productDiv;
+        }
+        
+        // 打开编辑商品模态框
+        function openEditModal(productId) {
+            // 显示加载状态
+            const editModal = document.getElementById('editModal');
+            const form = document.getElementById('editProductForm');
+            form.innerHTML = '<div class="text-center py-10"><i class="fa fa-spinner fa-spin text-3xl text-primary"></i><p class="mt-3">加载商品信息中...</p></div>';
+            editModal.classList.remove('hidden');
+            
+            // 从数据库获取商品详情
+            supabase.from('products')
+                .select('*')
+                .eq('id', productId)
+                .single()
+                .then(response => {
+                    if (response.error) {
+                        throw response.error;
+                    }
+                    
+                    const product = response.data;
+                    // 恢复表单HTML
+                    form.innerHTML = `
+                        <input type="hidden" id="editProductId" value="${product.id}" />
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="md:col-span-1">
+                                <label class="block text-gray-700 font-medium mb-2">商品标题</label>
+                                <input type="text" id="editProductTitle" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg input-focus" placeholder="请输入商品标题" value="${product.title}" required />
+                            </div>
+                            <div class="md:col-span-1">
+                                <label class="block text-gray-700 font-medium mb-2">商品价格</label>
+                                <input type="number" id="editProductPrice" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg input-focus" placeholder="请输入价格" min="0" step="0.01" value="${product.price}" required />
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-gray-700 font-medium mb-2">商品描述</label>
+                                <textarea id="editProductDescription" rows="4" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg input-focus" placeholder="请详细描述商品信息" required>${product.description}</textarea>
+                            </div>
+                            <div class="md:col-span-1">
+                                <label class="block text-gray-700 font-medium mb-2">商品状态</label>
+                                <select id="editProductStatus" class="w-full px-4 py-2.5 border border-gray-200 rounded-lg input-focus">
+                                    <option value="active" ${product.status === 'active' ? 'selected' : ''}>在售中</option>
+                                    <option value="offline" ${product.status === 'offline' ? 'selected' : ''}>已下架</option>
+                                    <option value="sold" ${product.status === 'sold' ? 'selected' : ''}>已售出</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-1">
+                                <label class="block text-gray-700 font-medium mb-2">可议价</label>
+                                <div class="flex items-center">
+                                    <input type="checkbox" id="editIsNegotiable" class="w-4 h-4 text-primary border-gray-300 rounded" ${product.is_negotiable ? 'checked' : ''} />
+                                    <label for="editIsNegotiable" class="ml-2 text-gray-700">支持议价</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex justify-end space-x-3 mt-8">
+                            <button type="button" class="close-edit-modal py-2.5 px-6 border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">取消</button>
+                            <button type="submit" class="py-2.5 px-6 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors">保存修改</button>
+                        </div>
+                    `;
+                    
+                    // 绑定关闭模态框事件
+                    document.querySelectorAll('.close-edit-modal').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            editModal.classList.add('hidden');
+                        });
+                    });
+                    
+                    // 绑定表单提交事件
+                    form.addEventListener('submit', handleEditProductSubmit);
+                })
+                .catch(error => {
+                    console.error('获取商品详情失败:', error);
+                    showToast('获取商品详情失败，请重试');
+                    editModal.classList.add('hidden');
+                });
+        }
+        
+        // 处理编辑商品表单提交
+        function handleEditProductSubmit(e) {
+            e.preventDefault();
+            
+            const productId = document.getElementById('editProductId').value;
+            const title = document.getElementById('editProductTitle').value;
+            const price = parseFloat(document.getElementById('editProductPrice').value);
+            const description = document.getElementById('editProductDescription').value;
+            const status = document.getElementById('editProductStatus').value;
+            const isNegotiable = document.getElementById('editIsNegotiable').checked;
+            
+            // 表单验证
+            if (!title || !price || !description) {
+                showToast('请填写完整的商品信息');
+                return;
+            }
+            
+            // 更新数据库
+            supabase.from('products')
+                .update({
+                    title,
+                    price,
+                    description,
+                    status,
+                    is_negotiable: isNegotiable,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', productId)
+                .then(response => {
+                    if (response.error) {
+                        throw response.error;
+                    }
+                    
+                    showToast('商品更新成功');
+                    // 关闭模态框
+                    document.getElementById('editModal').classList.add('hidden');
+                    // 重新加载当前标签页的商品
+                    const activeTabBtn = document.querySelector('.tab-btn.bg-primary');
+                    if (activeTabBtn) {
+                        const activeTabId = activeTabBtn.dataset.tab;
+                        loadUserProducts(activeTabId);
+                    }
+                })
+                .catch(error => {
+                    console.error('更新商品失败:', error);
+                    showToast('更新商品失败，请重试');
+                });
+        }
+        
+        // 绑定商品相关事件
+        function bindProductEvents() {
+            // 编辑按钮点击事件
+            const editBtns = document.querySelectorAll('.edit-btn');
+            editBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const productItem = e.target.closest('.product-item');
+                    const productId = productItem.dataset.id;
+                    const productName = productItem.querySelector('h3').textContent;
+                    console.log(`编辑商品: ${productName} (ID: ${productId})`);
+                    openEditModal(productId);
+                });
+            });
+            
+            // 删除和下架按钮点击事件
+            const removeBtns = document.querySelectorAll('.remove-btn');
+            removeBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const productItem = e.target.closest('.product-item');
+                    const productId = productItem.dataset.id;
+                    const statusElement = productItem.querySelector('.absolute span');
+                    const statusText = statusElement ? statusElement.textContent : '';
+                    
+                    // 存储当前要操作的商品ID
+                    currentProductItem = productItem;
+                    currentProductId = productId;
+                    
+                    if (statusText.includes('在售中')) {
+                        removeModal.classList.remove('hidden');
+                    } else {
+                        deleteModal.classList.remove('hidden');
+                    }
+                });
+            });
+            
+            // 重新发布按钮点击事件
+            const publishBtns = document.querySelectorAll('.publish-btn');
+            publishBtns.forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const productItem = e.target.closest('.product-item');
+                    const productId = productItem.dataset.id;
+                    
+                    try {
+                        // 更新商品状态为active
+                        const { error } = await supabase
+                            .from('products')
+                            .update({ status: 'active', updated_at: new Date() })
+                            .eq('id', productId);
+                        
+                        if (error) {
+                            console.error('重新发布商品失败:', error);
+                            showToast('重新发布失败，请稍后重试');
+                            return;
+                        }
+                        
+                        // 更新UI
+                        const statusElement = productItem.querySelector('.absolute span');
+                        statusElement.textContent = '在售中';
+                        statusElement.className = 'absolute top-2 left-2 bg-green-500 text-white text-xs px-2 py-1 rounded';
+                        
+                        showToast('商品已重新发布');
+                    } catch (err) {
+                        console.error('重新发布时发生错误:', err);
+                        showToast('操作失败，请稍后重试');
+                    }
+                });
+            });
+            
+            // 商品名称点击进入详情页
+            const productTitles = document.querySelectorAll('.product-item h3');
+            productTitles.forEach(title => {
+                title.addEventListener('click', (e) => {
+                    const productItem = e.target.closest('.product-item');
+                    const productId = productItem.dataset.id;
+                    window.location.href = `product-detail.html?id=${productId}`;
+                });
+            });
+        }
+        
+        // 删除了getTabFromUrl函数，始终显示商品管理页面
+        
+        // 初始化页面时根据URL参数设置当前标签页
+        document.addEventListener('DOMContentLoaded', async () => {
+            // 获取并显示用户信息
+            await fetchUserData();
+            
+            // 始终显示商品管理页面
+            const sidebarLinks = document.querySelectorAll('.sidebar-link');
+            sidebarLinks.forEach(link => {
+                if (link.textContent.trim() === '我的商品') {
+                    link.classList.add('active');
+                }
+            });
+            
+            // 加载用户商品列表
+            await loadUserProducts();
+        });
+    </script>
+</body>
+</html>

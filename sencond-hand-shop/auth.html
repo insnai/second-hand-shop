@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录/注册 - 校园二手街</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#9D8189', // 莫兰迪色系 - 柔和粉棕色
+                        secondary: '#D8E2DC', // 莫兰迪色系 - 淡青色
+                        accent: '#F4ACB7', // 莫兰迪色系 - 淡粉色
+                        neutral: '#E5E5E5', // 中性色
+                        dark: '#3D405B', // 深色
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                },
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            }
+            .input-focus {
+                @apply focus:ring-2 focus:ring-primary/50 focus:border-primary;
+            }
+            .btn-hover {
+                @apply hover:shadow-lg transform hover:-translate-y-0.5 transition-all duration-300;
+            }
+        }
+    </style>
+</head>
+<body class="bg-secondary/30 min-h-screen flex flex-col">
+    <!-- 导航栏 -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <a href="index.html" class="flex items-center space-x-2">
+                <i class="fa fa-shopping-bag text-primary text-xl"></i>
+                <span class="text-dark font-bold text-lg">校园二手街</span>
+            </a>
+            <nav>
+                <a href="index.html" class="inline-flex items-center text-primary font-medium hover:text-primary/80 transition-colors">
+                    <i class="fa fa-home mr-1"></i>首页
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 内容主体 -->
+    <main class="flex-grow container mx-auto px-4 py-8 flex justify-center items-center">
+        <div class="w-full max-w-md">
+            <!-- 表单卡片 -->
+            <div class="bg-white rounded-xl p-6 sm:p-8 card-shadow">
+                <!-- 标题 -->
+                <div class="text-center mb-8">
+                    <h2 class="text-2xl font-bold text-dark mb-2">欢迎来到校园二手街</h2>
+                    <p class="text-dark/60">登录或注册账号，开始您的校园二手交易</p>
+                </div>
+                
+                <!-- 选项卡 -->
+                <div class="flex border-b border-gray-100 mb-6">
+                    <button id="login-tab" class="flex-1 py-3 font-medium text-primary border-b-2 border-primary">登录</button>
+                    <button id="register-tab" class="flex-1 py-3 font-medium text-dark/60">注册</button>
+                </div>
+                
+                <!-- 登录表单 -->
+                <div id="login-form" class="space-y-5">
+                    <div>
+                        <label for="login-phone" class="block text-sm font-medium text-dark/80 mb-1">手机号码</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-dark/40">
+                                <i class="fa fa-phone"></i>
+                            </span>
+                            <input type="tel" id="login-phone" class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg input-focus outline-none transition-colors text-sm sm:text-base" placeholder="请输入手机号码" required>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="login-password" class="block text-sm font-medium text-dark/80 mb-1">密码</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-dark/40">
+                                <i class="fa fa-lock"></i>
+                            </span>
+                            <input type="password" id="login-password" class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg input-focus outline-none transition-colors text-sm sm:text-base" placeholder="请输入密码" required>
+                            <button type="button" class="absolute inset-y-0 right-0 flex items-center pr-3 text-dark/40 hover:text-dark/80 transition-colors" id="toggle-login-password">
+                                <i class="fa fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-between items-center">
+                        <label class="flex items-center text-sm text-dark/70 cursor-pointer">
+                            <input type="checkbox" class="mr-2 h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                            记住我
+                        </label>
+                        <a href="#" class="text-sm text-primary hover:text-primary/80 transition-colors">忘记密码？</a>
+                    </div>
+                    
+                    <button type="button" id="login-button" class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-3 px-4 rounded-lg btn-hover flex justify-center items-center text-sm sm:text-base">
+                        <span>登录账号</span>
+                    </button>
+                </div>
+                
+                <!-- 注册表单 -->
+                <div id="register-form" class="space-y-5 hidden">
+                    <div>
+                        <label for="register-username" class="block text-sm font-medium text-dark/80 mb-1">用户名</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-dark/40">
+                                <i class="fa fa-user"></i>
+                            </span>
+                            <input type="text" id="register-username" class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg input-focus outline-none transition-colors text-sm sm:text-base" placeholder="请设置用户名" required>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="register-phone" class="block text-sm font-medium text-dark/80 mb-1">手机号码</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-dark/40">
+                                <i class="fa fa-phone"></i>
+                            </span>
+                            <input type="tel" id="register-phone" class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg input-focus outline-none transition-colors text-sm sm:text-base" placeholder="请输入手机号码" required>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="register-password" class="block text-sm font-medium text-dark/80 mb-1">密码</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-dark/40">
+                                <i class="fa fa-lock"></i>
+                            </span>
+                            <input type="password" id="register-password" class="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg input-focus outline-none transition-colors text-sm sm:text-base" placeholder="请设置密码" required>
+                            <button type="button" class="absolute inset-y-0 right-0 flex items-center pr-3 text-dark/40 hover:text-dark/80 transition-colors" id="toggle-register-password">
+                                <i class="fa fa-eye"></i>
+                            </button>
+                        </div>
+                        <p class="mt-1 text-xs text-dark/50">密码长度至少8位，包含字母和数字</p>
+                    </div>
+                    
+                    <div class="pt-2">
+                        <label class="flex items-start text-sm text-dark/70 cursor-pointer">
+                            <input type="checkbox" class="mt-1 mr-2 h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                            <span>我已阅读并同意 <a href="rules.html" class="text-primary hover:underline">《用户协议》</a>和<a href="rules.html" class="text-primary hover:underline">《隐私政策》</a></span>
+                        </label>
+                    </div>
+                    
+                    <button type="button" id="register-button" class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-3 px-4 rounded-lg btn-hover flex justify-center items-center text-sm sm:text-base">
+                        <span>注册账号</span>
+                    </button>
+                </div>
+                
+                <!-- 其他登录方式 -->
+                <div class="mt-6">
+                    <div class="relative flex items-center justify-center">
+                        <div class="absolute inset-0 flex items-center">
+                            <div class="w-full border-t border-gray-100"></div>
+                        </div>
+                        <div class="relative bg-white px-4 text-sm text-dark/50">其他登录方式</div>
+                    </div>
+                    
+                    <div class="mt-4 flex justify-center space-x-6">
+                        <button class="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 hover:bg-blue-100 transition-colors">
+                            <i class="fa fa-weixin"></i>
+                        </button>
+                        <button class="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-red-500 hover:bg-red-100 transition-colors">
+                            <i class="fa fa-weibo"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 提示信息 -->
+            <div class="text-center mt-6 text-dark/60 text-sm">
+                <p>还没有账号？ <button id="show-register" class="text-primary font-medium">立即注册</button></p>
+            </div>
+        </div>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="bg-white mt-auto py-6 border-t border-gray-100">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center mb-4 md:mb-0">
+                    <i class="fa fa-shopping-bag text-primary text-xl mr-2"></i>
+                    <span class="text-dark font-bold text-lg">校园二手街</span>
+                </div>
+                <div class="text-dark/60 text-sm text-center md:text-right">
+                    <p>© 2025 校园二手交易平台</p>
+                    <p class="mt-1">让闲置物品找到新主人</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- JavaScript -->
+    <script>
+        // 选项卡切换
+        const loginTab = document.getElementById('login-tab');
+        const registerTab = document.getElementById('register-tab');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const showRegister = document.getElementById('show-register');
+        
+        loginTab.addEventListener('click', () => {
+            loginTab.classList.add('text-primary', 'border-b-2', 'border-primary');
+            loginTab.classList.remove('text-dark/60');
+            registerTab.classList.remove('text-primary', 'border-b-2', 'border-primary');
+            registerTab.classList.add('text-dark/60');
+            loginForm.classList.remove('hidden');
+            registerForm.classList.add('hidden');
+        });
+        
+        registerTab.addEventListener('click', () => {
+            registerTab.classList.add('text-primary', 'border-b-2', 'border-primary');
+            registerTab.classList.remove('text-dark/60');
+            loginTab.classList.remove('text-primary', 'border-b-2', 'border-primary');
+            loginTab.classList.add('text-dark/60');
+            registerForm.classList.remove('hidden');
+            loginForm.classList.add('hidden');
+        });
+        
+        showRegister.addEventListener('click', () => {
+            registerTab.click();
+        });
+        
+        // 密码显示切换
+        const toggleLoginPassword = document.getElementById('toggle-login-password');
+        const loginPassword = document.getElementById('login-password');
+        
+        toggleLoginPassword.addEventListener('click', () => {
+            const type = loginPassword.getAttribute('type') === 'password' ? 'text' : 'password';
+            loginPassword.setAttribute('type', type);
+            toggleLoginPassword.innerHTML = type === 'password' ? '<i class="fa fa-eye"></i>' : '<i class="fa fa-eye-slash"></i>';
+        });
+        
+        const toggleRegisterPassword = document.getElementById('toggle-register-password');
+        const registerPassword = document.getElementById('register-password');
+        
+        toggleRegisterPassword.addEventListener('click', () => {
+            const type = registerPassword.getAttribute('type') === 'password' ? 'text' : 'password';
+            registerPassword.setAttribute('type', type);
+            toggleRegisterPassword.innerHTML = type === 'password' ? '<i class="fa fa-eye"></i>' : '<i class="fa fa-eye-slash"></i>';
+        });
+        
+        // 调试日志
+        console.log('Auth page loaded, initializing functionality...');
+        
+        // 引入Supabase客户端库
+        const supabaseScript = document.createElement('script');
+        supabaseScript.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+        document.head.appendChild(supabaseScript);
+        
+        // 简单的密码哈希函数（实际应用中应使用更安全的哈希库）
+        function simpleHash(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash; // Convert to 32bit integer
+            }
+            return Math.abs(hash).toString(16);
+        }
+        
+        // Supabase配置（使用用户提供的正确配置）
+        const supabaseUrl = 'https://efoyrlfzrdzxbefqcvxc.supabase.co';
+        const supabaseKey = 'sb_publishable_M9mrcoZPJDTYer08_YRSzw_YImNATYD';
+        
+        // 创建Supabase客户端
+        let supabase;
+        try {
+            // 等待Supabase库加载完成
+            supabaseScript.onload = function() {
+                if (window.supabase) {
+                    supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+                    console.log('Supabase client initialized successfully');
+                    
+                    // 测试数据库连接
+                    testConnection();
+                } else {
+                    console.error('Supabase library loaded but not available');
+                    alert('数据库连接失败，请稍后重试');
+                }
+            };
+        } catch (error) {
+            console.error('Error initializing Supabase client:', error);
+            alert('数据库连接失败，请稍后重试');
+        }
+        
+        // 测试数据库连接
+        function testConnection() {
+            if (supabase) {
+                supabase.from('users').select('*').limit(1)
+                    .then(() => {
+                        console.log('Database connection test successful');
+                    })
+                    .catch(error => {
+                        console.error('Database connection test failed:', error);
+                        alert('数据库连接失败，请检查配置或网络连接');
+                    });
+            }
+        }
+
+        // 登录功能实现
+        const loginButton = document.getElementById('login-button');
+        console.log('Login button element:', loginButton);
+        
+        if (loginButton) {
+            loginButton.addEventListener('click', async function() {
+                console.log('Login button clicked');
+                
+                const phone = document.getElementById('login-phone').value;
+                const password = document.getElementById('login-password').value;
+                
+                // 简单验证
+                if (!phone || !password) {
+                    alert('请填写完整的登录信息');
+                    return;
+                }
+                
+                if (!/^1[3-9]\d{9}$/.test(phone)) {
+                    alert('请输入有效的手机号码');
+                    return;
+                }
+                
+                // 显示加载状态
+                this.innerHTML = '<i class="fa fa-circle-o-notch fa-spin mr-2"></i>登录中...';
+                this.disabled = true;
+                
+                try {
+                    console.log('Attempting to login with phone:', phone);
+                    
+                    if (!supabase) {
+                        console.error('Supabase client not available');
+                        alert('数据库连接失败，请刷新页面重试');
+                        this.innerHTML = '登录账号';
+                        this.disabled = false;
+                        return;
+                    }
+                    
+                    // 调用Supabase进行手机号和密码验证
+                    // 使用正确的字段名 'phone' 而不是 'phone_number'
+                    const { data: userData, error: userError } = await supabase
+                        .from('users')
+                        .select('*')
+                        .eq('phone', phone)
+                        .single();
+                    
+                    console.log('Login query result:', { userData, userError });
+                    
+                    if (userError) {
+                        if (userError.code === 'PGRST116') {
+                            // 如果用户不存在（找不到记录）
+                            alert('该手机号未注册，请先注册账号');
+                        } else {
+                            console.error('Database error:', userError);
+                            alert('数据库查询错误，请稍后重试');
+                        }
+                        this.innerHTML = '登录账号';
+                        this.disabled = false;
+                        return;
+                    }
+                    
+                    // 验证密码（根据数据库结构，应该比较哈希值）
+                    // 实际应用中应该使用更安全的密码验证方法
+                    const passwordHash = simpleHash(password);
+                    if (userData.password_hash === passwordHash) {
+                        // 更新最后登录时间
+                        await supabase
+                            .from('users')
+                            .update({ last_login: new Date().toISOString() })
+                            .eq('id', userData.id);
+                        
+                        // 登录成功，保存用户信息到localStorage
+                        localStorage.setItem('userInfo', JSON.stringify({
+                            id: userData.id,
+                            username: userData.username,
+                            phone: userData.phone
+                        }));
+                        
+                        alert('登录成功！');
+                        window.location.href = 'index.html';
+                    } else {
+                        alert('密码错误，请重新输入');
+                        this.innerHTML = '登录账号';
+                        this.disabled = false;
+                    }
+                } catch (error) {
+                    console.error('登录错误:', error);
+                    alert('登录失败，请稍后重试');
+                    this.innerHTML = '登录账号';
+                    this.disabled = false;
+                }
+            });
+        } else {
+            console.error('Login button not found');
+        }
+        
+        // 注册功能实现
+        const registerButton = document.getElementById('register-button');
+        console.log('Register button element:', registerButton);
+        
+        if (registerButton) {
+            registerButton.addEventListener('click', async function() {
+                console.log('Register button clicked');
+                
+                const username = document.getElementById('register-username').value;
+                const phone = document.getElementById('register-phone').value;
+                const password = document.getElementById('register-password').value;
+                
+                // 验证输入
+                if (!username || !phone || !password) {
+                    alert('请填写完整的注册信息');
+                    return;
+                }
+                
+                if (!/^1[3-9]\d{9}$/.test(phone)) {
+                    alert('请输入有效的手机号码');
+                    return;
+                }
+                
+                if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+                    alert('密码长度至少8位，包含字母和数字');
+                    return;
+                }
+                
+                // 显示加载状态
+                this.innerHTML = '<i class="fa fa-circle-o-notch fa-spin mr-2"></i>注册中...';
+                this.disabled = true;
+                
+                try {
+                    console.log('Attempting to register with phone:', phone);
+                    
+                    if (!supabase) {
+                        console.error('Supabase client not available');
+                        alert('数据库连接失败，请刷新页面重试');
+                        this.innerHTML = '注册账号';
+                        this.disabled = false;
+                        return;
+                    }
+                    
+                    // 检查手机号是否已注册（使用正确的字段名 'phone'）
+                    const { data: existingUser, error: checkError } = await supabase
+                        .from('users')
+                        .select('*')
+                        .eq('phone', phone)
+                        .single();
+                    
+                    console.log('Check existing user result:', { existingUser, checkError });
+                    
+                    if (!checkError) {
+                        // 用户已存在
+                        alert('该手机号已注册，请直接登录');
+                        this.innerHTML = '注册账号';
+                        this.disabled = false;
+                        return;
+                    } else if (checkError.code !== 'PGRST116') {
+                        // 如果是其他数据库错误
+                        console.error('Database error:', checkError);
+                        alert('数据库查询错误，请稍后重试');
+                        this.innerHTML = '注册账号';
+                        this.disabled = false;
+                        return;
+                    }
+                    
+                    // 检查用户名是否已存在
+                    const { data: existingUsername, error: usernameError } = await supabase
+                        .from('users')
+                        .select('*')
+                        .eq('username', username)
+                        .single();
+                    
+                    if (!usernameError) {
+                        alert('该用户名已被使用，请更换用户名');
+                        this.innerHTML = '注册账号';
+                        this.disabled = false;
+                        return;
+                    } else if (usernameError.code !== 'PGRST116') {
+                        console.error('Username check error:', usernameError);
+                        alert('数据库查询错误，请稍后重试');
+                        this.innerHTML = '注册账号';
+                        this.disabled = false;
+                        return;
+                    }
+                    
+                    // 密码哈希处理
+                    const passwordHash = simpleHash(password);
+                    
+                    // 创建新用户（使用正确的字段名）
+                    const { data: newUser, error: createError } = await supabase
+                        .from('users')
+                        .insert([{
+                            username: username,
+                            phone: phone,
+                            password_hash: passwordHash,
+                            status: 'active',
+                            created_at: new Date().toISOString(),
+                            updated_at: new Date().toISOString()
+                        }])
+                        .select()
+                        .single();
+                    
+                    console.log('Create user result:', { newUser, createError });
+                    
+                    if (createError) {
+                        console.error('注册错误:', createError);
+                        alert('注册失败，请稍后重试');
+                        this.innerHTML = '注册账号';
+                        this.disabled = false;
+                        return;
+                    }
+                    
+                    alert('注册成功！请使用您的手机号和密码登录');
+                    loginTab.click();
+                    this.innerHTML = '注册账号';
+                    this.disabled = false;
+                } catch (error) {
+                    console.error('注册错误:', error);
+                    alert('注册失败，请稍后重试');
+                    this.innerHTML = '注册账号';
+                    this.disabled = false;
+                }
+            });
+        } else {
+            console.error('Register button not found');
+        }
+    </script>
+</body>
+</html>

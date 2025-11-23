@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园二手街</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        // 移动端菜单切换
+        document.addEventListener('DOMContentLoaded', () => {
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            const mobileMenu = document.getElementById('mobileMenu');
+            
+            if (mobileMenuBtn && mobileMenu) {
+                mobileMenuBtn.addEventListener('click', () => {
+                    mobileMenu.classList.toggle('hidden');
+                    // 切换图标
+                    const icon = mobileMenuBtn.querySelector('i');
+                    if (icon) {
+                        if (mobileMenu.classList.contains('hidden')) {
+                            icon.classList.remove('fa-times');
+                            icon.classList.add('fa-bars');
+                        } else {
+                            icon.classList.remove('fa-bars');
+                            icon.classList.add('fa-times');
+                        }
+                    }
+                });
+                
+                // 点击页面其他区域关闭移动端菜单
+                document.addEventListener('click', (e) => {
+                    if (!mobileMenuBtn.contains(e.target) && !mobileMenu.contains(e.target) && !mobileMenu.classList.contains('hidden')) {
+                        mobileMenu.classList.add('hidden');
+                        const icon = mobileMenuBtn.querySelector('i');
+                        if (icon) {
+                            icon.classList.remove('fa-times');
+                            icon.classList.add('fa-bars');
+                        }
+                    }
+                });
+            }
+        });
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#9D8189', // 莫兰迪色系 - 柔和粉棕色
+                        secondary: '#D8E2DC', // 莫兰迪色系 - 淡青色
+                        accent: '#F4ACB7', // 莫兰迪色系 - 淡粉色
+                        neutral: '#E5E5E5', // 中性色
+                        dark: '#3D405B', // 深色
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                },
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            }
+            .hover-lift {
+                transition: transform 0.3s ease, box-shadow 0.3s ease;
+            }
+            .hover-lift:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+            }
+        }
+    </style>
+</head>
+<body class="bg-secondary/30 min-h-screen">
+    <!-- 导航栏 -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-shopping-bag text-primary text-xl"></i>
+                <h1 class="text-lg font-bold text-dark">校园二手街</h1>
+            </div>
+            <div class="hidden md:flex items-center space-x-6">
+                <a href="index.html" class="text-primary font-medium">首页</a>
+                <a href="sell.html" class="text-dark/70 hover:text-primary transition-colors">发布</a>
+                <a href="rules.html" class="text-dark/70 hover:text-primary transition-colors">交易须知</a>
+                <!-- 未登录状态 -->
+                <a href="auth.html" id="auth-link" class="text-dark/70 hover:text-primary transition-colors flex items-center">
+                    <i class="fa fa-user-circle-o mr-1"></i>登录/注册
+                </a>
+                <!-- 登录状态（默认隐藏） -->
+                <div id="user-profile" class="hidden flex items-center space-x-4">
+                    <div class="relative" id="user-dropdown-container">
+                        <button id="user-dropdown-button" class="flex items-center text-dark/70 hover:text-primary transition-colors">
+                            <i class="fa fa-user-circle text-lg mr-2"></i>
+                            <span id="username-display">用户名</span>
+                            <i class="fa fa-angle-down ml-1"></i>
+                        </button>
+                        <!-- 用户下拉菜单 -->
+                        <div id="user-dropdown-menu" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2 z-20 hidden">
+                            <a href="user-profile.html" class="block px-4 py-2 text-sm text-dark/70 hover:bg-gray-50">个人中心</a>
+                            <div class="border-t border-gray-100 my-1"></div>
+                            <button id="logout-button" class="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-gray-50">退出登录</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button class="text-dark/80 hover:text-primary transition-colors" aria-label="收藏">
+                    <i class="fa fa-heart-o text-lg"></i>
+                </button>
+                <button class="md:hidden text-dark/80 focus:outline-none" id="mobileMenuBtn" aria-label="菜单">
+                    <i class="fa fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+        <!-- 移动端菜单 -->
+        <div id="mobileMenu" class="hidden bg-white border-t border-gray-100 md:hidden">
+            <div class="container mx-auto px-4 py-2">
+                <nav class="flex flex-col space-y-2">
+                    <a href="index.html" class="py-3 px-4 text-primary font-medium border-l-2 border-primary">首页</a>
+                    <a href="sell.html" class="py-3 px-4 text-dark/70 hover:bg-gray-50 rounded-lg">发布商品</a>
+                    <a href="rules.html" class="py-3 px-4 text-dark/70 hover:bg-gray-50 rounded-lg">交易须知</a>
+                    <!-- 未登录状态 -->
+                    <a href="auth.html" id="mobile-auth-link" class="py-3 px-4 text-dark/70 hover:bg-gray-50 rounded-lg flex items-center">
+                        <i class="fa fa-user-circle-o mr-2"></i>登录/注册
+                    </a>
+                    <!-- 登录状态（默认隐藏） -->
+                    <div id="mobile-user-profile" class="hidden">
+                        <div class="py-3 px-4 border-t border-gray-100 flex items-center">
+                            <i class="fa fa-user-circle text-lg mr-2 text-primary"></i>
+                            <span id="mobile-username-display">用户名</span>
+                        </div>
+                        <a href="user-profile.html" class="py-3 px-4 text-dark/70 hover:bg-gray-50 rounded-lg flex items-center">
+                            <i class="fa fa-user-o mr-2"></i>个人中心
+                        </a>
+                        <button id="mobile-logout-button" class="w-full text-left py-3 px-4 text-red-500 hover:bg-gray-50 rounded-lg flex items-center">
+                            <i class="fa fa-sign-out mr-2"></i>退出登录
+                        </button>
+                    </div>
+                </nav>
+            </div>
+        </div>
+        <!-- 搜索栏 -->
+        <div class="container mx-auto px-4 pb-3">
+            <div class="relative">
+                <input 
+                    type="text" 
+                    id="search-input"
+                    placeholder="搜索你想要的宝贝..." 
+                    class="w-full py-2 px-4 pr-24 rounded-full border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                >
+                <i class="fa fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                <button id="search-button" class="absolute right-3 top-1/2 transform -translate-y-1/2 bg-primary text-white px-4 py-1.5 rounded-lg text-sm">
+                    搜索
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 公告栏 -->
+    <div class="bg-accent/20 text-primary py-2 px-4 text-center text-sm font-medium" id="notice">正在连接数据库...</div>
+
+    <!-- 商品列表 -->
+    <main class="container mx-auto px-4 py-6">
+        <!-- 分类标签 -->
+        <div class="flex overflow-x-auto pb-2 space-x-3 mb-6">
+            <button class="bg-primary text-white px-4 py-1.5 rounded-full text-sm whitespace-nowrap">全部</button>
+            <button class="bg-white text-dark px-4 py-1.5 rounded-full text-sm whitespace-nowrap hover:bg-primary/10 transition-colors">电子产品</button>
+            <button class="bg-white text-dark px-4 py-1.5 rounded-full text-sm whitespace-nowrap hover:bg-primary/10 transition-colors">图书文具</button>
+            <button class="bg-white text-dark px-4 py-1.5 rounded-full text-sm whitespace-nowrap hover:bg-primary/10 transition-colors">服饰鞋包</button>
+            <button class="bg-white text-dark px-4 py-1.5 rounded-full text-sm whitespace-nowrap hover:bg-primary/10 transition-colors">运动户外</button>
+            <button class="bg-white text-dark px-4 py-1.5 rounded-full text-sm whitespace-nowrap hover:bg-primary/10 transition-colors">生活用品</button>
+            <button class="bg-white text-dark px-4 py-1.5 rounded-full text-sm whitespace-nowrap hover:bg-primary/10 transition-colors">其他</button>
+        </div>
+
+        <!-- 商品网格 -->
+        <div id="item-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6">
+            <div class="col-span-2 md:col-span-3 lg:col-span-4 xl:col-span-5 flex justify-center items-center py-12">
+                <p class="text-gray-500">加载中...</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // 检查用户认证状态
+        function checkAuthStatus() {
+            const userStr = localStorage.getItem('userInfo');
+            
+            if (userStr) {
+                try {
+                    const user = JSON.parse(userStr);
+                    console.log('User logged in:', user);
+                    
+                    // 更新导航栏显示用户信息
+                    // 桌面端导航栏 - 使用现有的元素
+                    const authLink = document.getElementById('auth-link');
+                    const userProfile = document.getElementById('user-profile');
+                    const usernameDisplay = document.getElementById('username-display');
+                    
+                    if (authLink && userProfile && usernameDisplay) {
+                        // 根据数据库结构，使用正确的字段名phone而不是phone_number
+                        const displayName = user.username || (user.phone ? user.phone.slice(0, 3) + '****' + user.phone.slice(7) : '用户');
+                        
+                        // 隐藏登录/注册链接，显示用户信息
+                        authLink.classList.add('hidden');
+                        userProfile.classList.remove('hidden');
+                        
+                        // 更新用户名显示
+                        usernameDisplay.textContent = displayName;
+                    }
+                    
+                    // 移动端导航栏 - 使用现有的元素
+                    const mobileAuthLink = document.getElementById('mobile-auth-link');
+                    const mobileUserProfile = document.getElementById('mobile-user-profile');
+                    const mobileUsernameDisplay = document.getElementById('mobile-username-display');
+                    
+                    if (mobileAuthLink && mobileUserProfile && mobileUsernameDisplay) {
+                        // 根据数据库结构，使用正确的字段名phone而不是phone_number
+                        const displayName = user.username || (user.phone ? user.phone.slice(0, 3) + '****' + user.phone.slice(7) : '用户');
+                        
+                        // 隐藏登录/注册链接，显示用户信息
+                        mobileAuthLink.classList.add('hidden');
+                        mobileUserProfile.classList.remove('hidden');
+                        
+                        // 更新移动端用户名显示
+                        mobileUsernameDisplay.textContent = displayName;
+                    }
+                    
+                    // 添加退出登录事件监听
+                    document.getElementById('logout-button')?.addEventListener('click', logout);
+                    document.getElementById('mobile-logout-button')?.addEventListener('click', logout);
+                    
+                } catch (e) {
+                    console.error('解析用户信息失败:', e);
+                    localStorage.removeItem('userInfo');
+                    window.location.reload();
+                }
+            }
+        }
+        
+        // 退出登录功能
+        function logout(e) {
+            e.preventDefault();
+            if (confirm('确定要退出登录吗？')) {
+                localStorage.removeItem('userInfo');
+                alert('已退出登录');
+                window.location.reload();
+            }
+        }
+        
+        // 初始化时检查认证状态
+        document.addEventListener('DOMContentLoaded', checkAuthStatus);
+        
+        // --- Supabase配置 ---
+        const supabaseUrl = 'https://efoyrlfzrdzxbefqcvxc.supabase.co'
+        const supabaseKey = 'sb_publishable_M9mrcoZPJDTYer08_YRSzw_YImNATYD'
+        let supabase;
+        
+        // 初始化Supabase客户端，添加错误处理
+        try {
+            supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+            console.log('Supabase客户端初始化成功');
+        } catch (error) {
+            console.error('Supabase客户端初始化失败:', error);
+        }
+
+        // 1. 加载公告
+        async function loadNotice() {
+            const { data } = await supabase.from('site_announcements').select('*')
+            if(data && data.length > 0) {
+                document.getElementById('notice').innerText = "📢 公告：" + data[0].content
+            } else {
+                document.getElementById('notice').innerText = "📢 欢迎来到二手交易平台！"
+            }
+        }
+
+        // 2. 加载商品
+        async function loadItems(searchTerm = '', categoryId = null) {
+            console.log('开始加载商品，搜索词:', searchTerm, '分类ID:', categoryId);
+            
+            // 添加async关键字到函数声明中以支持内部的await操作
+            // 从products表获取数据，根据数据库schema使用正确的表名
+            // 加载商品，只显示状态为active的商品，排除已下架和已售出的商品
+            let query = supabase.from('products').select('*')
+                .eq('status', 'active')
+                .order('created_at', { ascending: false });
+            
+            // 如果有搜索词，添加搜索条件
+            if (searchTerm) {
+                query = query.ilike('title', `%${searchTerm}%`);
+            }
+            
+            // 如果有分类ID，添加分类筛选条件
+            if (categoryId) {
+                // 使用category_id字段进行查询，与数据库中的products表结构匹配
+                console.log(`应用分类筛选，category_id = ${categoryId}`);
+                query = query.eq('category_id', categoryId);
+            }
+            
+            try {
+                const { data, error } = await query;
+                
+                if (error) {
+                    console.error('查询商品失败:', error);
+                    return;
+                }
+                
+                console.log('查询到商品数量:', data ? data.length : 0);
+                const list = document.getElementById('item-list')
+                
+                if (data && data.length > 0) {
+                list.innerHTML = ''
+                
+                // 逐个处理商品，为每个商品获取对应的图片
+                for (const item of data) {
+                    // 从product_images表获取该商品的主图
+                    const { data: images } = await supabase
+                        .from('product_images')
+                        .select('image_url')
+                        .eq('product_id', item.id)
+                        .eq('is_primary', true)
+                        .limit(1);
+                    
+                    // 使用主图URL，如果没有则使用占位图
+                    const imgUrl = images && images.length > 0 ? images[0].image_url : 'https://picsum.photos/300/300?random=1'
+                    const div = document.createElement('div')
+                    div.className = 'bg-white rounded-xl overflow-hidden card-shadow hover-lift flex flex-col h-full cursor-pointer'
+                    div.innerHTML = `
+                        <div class="relative pt-[100%] overflow-hidden">
+                            <img src="${imgUrl}" class="absolute top-0 left-0 w-full h-full object-cover transition-transform duration-500 hover:scale-110" onerror="this.src='https://picsum.photos/300/300?random=2'">
+                            <div class="absolute top-2 right-2 bg-accent/90 text-white text-xs px-2 py-1 rounded-full">
+                                最新
+                            </div>
+                        </div>
+                        <div class="p-3 flex flex-col flex-grow">
+                            <div class="text-dark font-semibold text-lg mb-1">¥ ${item.price}</div>
+                            <div class="text-dark/80 text-sm mb-2 line-clamp-2 h-12 flex-grow">${item.title}</div>
+                            <div class="flex items-center justify-between text-xs text-dark/60">
+                                <span>${item.contact_info ? item.contact_info.substring(0, 3) + '****' + item.contact_info.slice(-4) : '未知'}</span>
+                                <span>${item.created_at ? formatDate(item.created_at) : '刚刚'}</span>
+                            </div>
+                        </div>
+                    `
+                    
+                    // 添加点击事件，跳转到详情页
+                    div.addEventListener('click', () => {
+                        window.location.href = `product-detail.html?id=${item.id}`;
+                    })
+                    
+                    list.appendChild(div)
+                }
+                } else {
+                    list.innerHTML = `
+                        <div class="col-span-2 md:col-span-3 lg:col-span-4 xl:col-span-5 flex flex-col items-center justify-center py-16 bg-white rounded-xl p-6 text-center">
+                            <i class="fa fa-shopping-basket text-5xl text-primary/30 mb-4"></i>
+                            <h3 class="text-lg font-medium text-dark mb-2">${searchTerm ? '没有找到相关商品' : '还没有商品'}</h3>
+                            <p class="text-dark/60 mb-6">${searchTerm ? '试试其他关键词吧！' : '快去发布第一个商品吧！'}</p>
+                            <a href="sell.html" class="bg-primary text-white px-6 py-2 rounded-full hover:bg-primary/90 transition-colors">
+                                <i class="fa fa-plus mr-1"></i>发布商品
+                            </a>
+                        </div>
+                    `
+                }
+            } catch (error) {
+                console.error('加载商品时发生错误:', error);
+                const list = document.getElementById('item-list');
+                list.innerHTML = `
+                    <div class="col-span-2 md:col-span-3 lg:col-span-4 xl:col-span-5 flex flex-col items-center justify-center py-16 bg-white rounded-xl p-6 text-center">
+                        <i class="fa fa-exclamation-circle text-5xl text-red-400 mb-4"></i>
+                        <h3 class="text-lg font-medium text-dark mb-2">加载失败</h3>
+                        <p class="text-dark/60 mb-6">抱歉，加载商品时出现错误，请稍后再试。</p>
+                        <button onclick="loadItems()" class="bg-primary text-white px-6 py-2 rounded-full hover:bg-primary/90 transition-colors">
+                            <i class="fa fa-refresh mr-1"></i>重试
+                        </button>
+                    </div>
+                `;
+            }
+        }
+        
+        // 搜索功能
+        document.getElementById('search-button').addEventListener('click', () => {
+            const searchTerm = document.getElementById('search-input').value.trim();
+            loadItems(searchTerm);
+        });
+        
+        // 回车键搜索
+            document.getElementById('search-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    const searchTerm = e.target.value.trim();
+                    loadItems(searchTerm);
+                }
+            });
+            
+            // 分类按钮点击事件
+            const categoryButtons = document.querySelectorAll('.flex.overflow-x-auto button');
+            categoryButtons.forEach(button => {
+                button.addEventListener('click', async () => {
+                    // 移除所有按钮的选中状态
+                    categoryButtons.forEach(btn => {
+                        btn.classList.remove('bg-primary', 'text-white');
+                        btn.classList.add('bg-white', 'text-dark', 'hover:bg-primary/10');
+                    });
+                    
+                    // 添加当前按钮的选中状态
+                    button.classList.remove('bg-white', 'text-dark', 'hover:bg-primary/10');
+                    button.classList.add('bg-primary', 'text-white');
+                    
+                    // 根据按钮文本获取对应的分类名称
+                    const categoryText = button.textContent.trim();
+                    let categoryId = null;
+                    
+                    // 映射分类名称到slug
+                    const categoryMap = {
+                        '电子产品': 'electronics',
+                        '图书文具': 'books-stationery',
+                        '服饰鞋包': 'clothing-shoes',
+                        '运动户外': 'sports',
+                        '生活用品': 'daily-supplies',
+                        '其他': 'other'
+                    };
+                    
+                    // 如果不是'全部'按钮，则获取对应的分类ID
+                    if (categoryText !== '全部') {
+                        try {
+                            // 先获取所有分类，然后根据名称匹配
+                            const { data: categories, error } = await supabase
+                                .from('categories')
+                                .select('id, name');
+                            
+                            if (error) {
+                                console.error('获取分类列表失败:', error);
+                            } else if (categories && categories.length > 0) {
+                                // 直接根据分类名称查找对应的id
+                                const category = categories.find(cat => cat.name === categoryText);
+                                if (category) {
+                                    categoryId = category.id;
+                                    console.log(`找到分类: ${categoryText}, ID: ${categoryId}`);
+                                } else {
+                                    console.log(`未找到分类: ${categoryText}`);
+                                }
+                            }
+                        } catch (error) {
+                            console.error('获取分类ID失败:', error);
+                        }
+                    }
+                    
+                    console.log(`加载商品，分类ID: ${categoryId}`);
+                    // 加载对应分类的商品
+                    loadItems('', categoryId);
+                });
+            });
+
+        // 格式化日期
+        function formatDate(dateString) {
+            const now = new Date()
+            const date = new Date(dateString)
+            const diffTime = Math.abs(now - date)
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
+            
+            if (diffDays === 0) {
+                const diffHours = Math.floor(diffTime / (1000 * 60 * 60))
+                if (diffHours === 0) {
+                    const diffMinutes = Math.floor(diffTime / (1000 * 60))
+                    return diffMinutes <= 1 ? '刚刚' : `${diffMinutes}分钟前`
+                }
+                return `${diffHours}小时前`
+            } else if (diffDays === 1) {
+                return '昨天'
+            } else if (diffDays < 7) {
+                return `${diffDays}天前`
+            } else {
+                return date.toLocaleDateString('zh-CN')
+            }
+        }
+
+        // 个人信息下拉菜单控制
+        function setupUserDropdown() {
+            const dropdownButton = document.getElementById('user-dropdown-button');
+            const dropdownMenu = document.getElementById('user-dropdown-menu');
+            
+            if (dropdownButton && dropdownMenu) {
+                // 点击按钮切换下拉菜单显示状态
+                dropdownButton.addEventListener('click', (e) => {
+                    e.stopPropagation(); // 阻止事件冒泡，防止点击按钮时触发文档点击事件
+                    dropdownMenu.classList.toggle('hidden');
+                });
+                
+                // 点击页面其他区域关闭下拉菜单
+                document.addEventListener('click', () => {
+                    if (!dropdownMenu.classList.contains('hidden')) {
+                        dropdownMenu.classList.add('hidden');
+                    }
+                });
+                
+                // 点击下拉菜单项时阻止事件冒泡，确保可以正常点击
+                const dropdownItems = dropdownMenu.querySelectorAll('a, button');
+                dropdownItems.forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        // 退出登录按钮需要阻止默认行为
+                        if (item.id === 'logout-button') {
+                            e.preventDefault();
+                            logout(e);
+                        }
+                        // 点击后关闭下拉菜单
+                        dropdownMenu.classList.add('hidden');
+                    });
+                });
+            }
+        }
+        
+        // 在DOM完全加载后初始化页面数据
+        document.addEventListener('DOMContentLoaded', async () => {
+            // 先检查认证状态
+            checkAuthStatus();
+            
+            // 设置个人信息下拉菜单
+            setupUserDropdown();
+            
+            // 然后加载数据
+            if (supabase) {
+                try {
+                    await loadNotice();
+                    await loadItems();
+                } catch (error) {
+                    console.error('数据加载失败:', error);
+                }
+            }
+        });
+    </script>
+    
+    <!-- 页脚 -->
+    <footer class="bg-white mt-12 py-6 border-t border-gray-100">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center mb-4 md:mb-0">
+                    <i class="fa fa-shopping-bag text-primary text-xl mr-2"></i>
+                    <span class="text-dark font-bold text-lg">校园二手街</span>
+                </div>
+                <div class="text-dark/60 text-sm text-center md:text-right">
+                    <p>© 2025 校园二手交易平台</p>
+                    <p class="mt-1">让闲置物品找到新主人</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
